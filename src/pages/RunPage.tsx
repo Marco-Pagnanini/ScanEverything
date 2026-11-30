@@ -3,6 +3,7 @@ import type { ScanReport } from "../bindings/ScanReport";
 import type { ToolInfo } from "../bindings/ToolInfo";
 import { Button, Card, Icon, Notice, Spinner, cx } from "../components/base";
 import { PipelineGraph, StepResults, stepOutcome, type GraphNode, type NodeStatus } from "../components/composite";
+import { clock, type StepProgress } from "../lib/progress";
 import { baseName, isToolStep } from "../lib/tools";
 import "./pages.css";
 
@@ -11,14 +12,17 @@ type Props = {
     selected: string[];
     input: string | null;
     running: boolean;
+    stopRequested: boolean;
     startedAt: number | null;
+    progress: StepProgress[];
     report: ScanReport | null;
     error: string | null;
     onRetry: () => void;
+    onStop: () => void;
     onOpenReport: () => void;
 };
 
-function useElapsed(startedAt: number | null, running: boolean): string {
+function useNow(running: boolean): number {
     const [now, setNow] = useState(Date.now());
 
     useEffect(() => {
@@ -28,27 +32,33 @@ function useElapsed(startedAt: number | null, running: boolean): string {
         return () => clearInterval(timer);
     }, [running]);
 
-    const seconds = startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
-    return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    return now;
 }
 
-export function RunPage({ tools, selected, input, running, startedAt, report, error, onRetry, onOpenReport }: Props) {
-    const elapsed = useElapsed(startedAt, running);
+export function RunPage(props: Props) {
+    const { tools, selected, input, running, stopRequested, startedAt, progress, report, error, onRetry, onStop, onOpenReport } = props;
+    const now = useNow(running);
+    const elapsed = clock(startedAt ? now - startedAt : 0);
     const chosen = tools.filter((t) => selected.includes(t.id));
     const slow = chosen.some((t) => t.id === "dependency-check");
+    const current = progress.find((p) => !p.result);
 
     function statusOf(node: GraphNode): NodeStatus {
-        if (running) return { state: "busy", text: node.type === "report" ? "Waiting for the tools" : "Waiting for the result" };
         if (node.type === "report") {
+            if (running) return { state: "busy", text: "Waiting for the tools" };
             if (!report) return { state: "idle", text: "Not run yet" };
             return { state: "ok", text: report.findings.length === 1 ? "1 finding" : `${report.findings.length} findings` };
         }
         const name = node.type === "tool" ? node.tool.name : node.step.name;
-        const step = report?.steps.find((s) => s.name === name);
-        if (!step) return { state: "idle", text: "Not run yet" };
+        const entry = progress.find((p) => p.name === name);
+        if (!entry) return { state: "idle", text: running ? "Waiting" : "Not run yet" };
+        if (!entry.result) return { state: "busy", text: stopRequested ? "Stopping…" : "Running", note: clock(now - entry.startedAt) };
+
+        const step = entry.result;
         const text = stepOutcome(step, node.type === "tool");
-        if (step.status === "ok") return { state: "ok", text };
-        return { state: step.status === "failed" ? "error" : "idle", text, hint: step.detail ?? undefined };
+        const note = step.status === "skipped" ? undefined : clock((entry.endedAt ?? now) - entry.startedAt);
+        if (step.status === "ok") return { state: "ok", text, note };
+        return { state: step.status === "failed" ? "error" : "idle", text, note, hint: step.detail ?? undefined };
     }
 
     const security = report?.findings.filter((f) => f.security).length ?? 0;
@@ -72,16 +82,20 @@ export function RunPage({ tools, selected, input, running, startedAt, report, er
             )}
 
             {!error && (
-                <div className={cx("se-runbar", running && "is-running", report && "is-done")}>
+                <div className={cx("se-runbar", running && "is-running", report && !stopRequested && "is-done")}>
                     <span className="se-runbar__mark">
-                        {running ? <Spinner size={16} /> : <Icon name={report ? "check" : "play"} size={16} strokeWidth={2.4} />}
+                        {running ? (
+                            <Spinner size={16} />
+                        ) : (
+                            <Icon name={!report ? "play" : stopRequested ? "stop" : "check"} size={16} strokeWidth={2.4} />
+                        )}
                     </span>
                     {running && (
                         <>
                             <div className="se-runbar__text">
-                                <h2>Analysis running</h2>
+                                <h2>{stopRequested ? "Stopping the analysis…" : current ? `Running ${current.name}` : "Analysis running"}</h2>
                                 <p>
-                                    Results arrive together, when every tool has finished.
+                                    Each step shows its result as soon as it ends.
                                     {slow && " Dependency-Check can take a few minutes."}
                                 </p>
                             </div>
@@ -89,16 +103,21 @@ export function RunPage({ tools, selected, input, running, startedAt, report, er
                                 <Icon name="clock" size={16} />
                                 {elapsed}
                             </span>
+                            <Button icon="stop" disabled={stopRequested} onClick={onStop}>
+                                {stopRequested ? "Stopping…" : "Stop"}
+                            </Button>
                         </>
                     )}
                     {!running && report && (
                         <>
                             <div className="se-runbar__text">
-                                <h2>Run finished</h2>
+                                <h2>{stopRequested ? "Run stopped" : "Run finished"}</h2>
                                 <p>
                                     {report.findings.length === 1 ? "1 finding" : `${report.findings.length} findings`}, {security} of them
                                     security.
-                                    {failed > 0 && ` ${failed === 1 ? "1 step" : `${failed} steps`} failed, so the report is incomplete.`}
+                                    {stopRequested
+                                        ? " Stopped before the end: the report covers only the steps that finished."
+                                        : failed > 0 && ` ${failed === 1 ? "1 step" : `${failed} steps`} failed, so the report is incomplete.`}
                                 </p>
                             </div>
                             <Button variant="primary" iconEnd="arrow" onClick={onOpenReport}>

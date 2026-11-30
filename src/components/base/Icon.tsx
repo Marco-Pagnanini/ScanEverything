@@ -34,13 +34,14 @@ const PATHS = {
 
     /* Filled shapes */
     play: "M6 4l14 8-14 8z",
+    stop: "M7 7h10v10H7z",
     critical: "M12 2l10 10-10 10L2 12z",
     high: "M12 3l10 18H2z",
     medium: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z",
     low: "M5 5h14v14H5z",
 } as const;
 
-const FILLED = new Set<string>(["play", "critical", "high", "medium", "low"]);
+const FILLED = new Set<string>(["play", "stop", "critical", "high", "medium", "low"]);
 
 export type IconName = keyof typeof PATHS;
 

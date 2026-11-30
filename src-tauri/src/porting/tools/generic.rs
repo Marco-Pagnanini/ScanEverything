@@ -4,7 +4,7 @@ use std::path::Path;
 use crate::porting::finding::Finding;
 use crate::porting::manifest::{OutputFormat, ToolManifest, expand, expand_all};
 use crate::porting::parsers::sarif::parse_sarif_to_finding;
-use crate::porting::process::{ToolCheck, check_tool, last_lines, run};
+use crate::porting::process::{StopSignal, ToolCheck, check_tool, last_lines, run_until_stopped};
 
 pub fn base_vars() -> HashMap<String, String> {
     let home = std::env::var("HOME").unwrap_or_default();
@@ -42,6 +42,7 @@ pub fn analyze(
     manifest: &ToolManifest,
     vars: &HashMap<String, String>,
     out_dir: &Path,
+    stop: &StopSignal,
 ) -> Result<Vec<Finding>, String> {
     std::fs::create_dir_all(out_dir)
         .map_err(|e| format!("Cannot create {}: {e}", out_dir.display()))?;
@@ -50,7 +51,7 @@ pub fn analyze(
 
     let args = expand_all(&manifest.run.args, vars)?;
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let out = run(&manifest.run.program, &args, out_dir)?;
+    let out = run_until_stopped(&manifest.run.program, &args, out_dir, stop)?;
 
     let text = std::fs::read_to_string(&output).map_err(|_| {
         format!(
@@ -105,7 +106,7 @@ format = "sarif"
     fn analizza_con_un_manifest() {
         let out = std::env::temp_dir().join("se-test-generic-ok");
         let manifest = parse_manifest(COPY).unwrap();
-        let findings = analyze(&manifest, &test_vars(&out), &out).unwrap();
+        let findings = analyze(&manifest, &test_vars(&out), &out, &StopSignal::default()).unwrap();
         assert_eq!(findings.len(), 10);
     }
 
@@ -114,7 +115,7 @@ format = "sarif"
         let out = std::env::temp_dir().join("se-test-generic-missing");
         let text = COPY.replace("program = \"cp\"\nargs", "program = \"true\"\nargs");
         let manifest = parse_manifest(&text).unwrap();
-        let err = analyze(&manifest, &test_vars(&out), &out).unwrap_err();
+        let err = analyze(&manifest, &test_vars(&out), &out, &StopSignal::default()).unwrap_err();
         assert!(err.contains("did not write"), "{err}");
     }
 

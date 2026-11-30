@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_FILTERS, applyFilters, groupFindings, severityCounts, whereOf } from "../src/lib/findings.ts";
+import { applyEvent, clock } from "../src/lib/progress.ts";
 import { readiness, runBlocker, shortPath, supportSteps } from "../src/lib/tools.ts";
 
 const finding = (over: object) => ({
@@ -92,6 +93,23 @@ test("support steps follow what the chosen tools need", () => {
     assert.deepEqual(supportSteps(tools, ["semgrep"]).map((s) => s.name), []);
     assert.deepEqual(supportSteps(tools, ["dependency-check"]).map((s) => s.name), ["Copy dependencies"]);
     assert.deepEqual(supportSteps(tools, ["spotbugs", "dependency-check"]).map((s) => s.name), ["Build", "Copy dependencies"]);
+});
+
+test("scan events build the progress of each step", () => {
+    const step = (name: string, status: string) => ({ name, status, findings: 0, detail: null }) as never;
+    let p = applyEvent([], { type: "started", name: "Build" }, 1000);
+    assert.equal(p[0].result, null);
+    p = applyEvent(p, { type: "finished", step: step("Build", "ok") }, 4000);
+    assert.equal(p.length, 1);
+    assert.equal(p[0].endedAt, 4000);
+    p = applyEvent(p, { type: "finished", step: step("SpotBugs", "skipped") }, 5000);
+    assert.deepEqual(p.map((s) => [s.name, s.startedAt, s.endedAt]), [["Build", 1000, 4000], ["SpotBugs", 5000, 5000]]);
+});
+
+test("durations read as minutes and seconds", () => {
+    assert.equal(clock(0), "00:00");
+    assert.equal(clock(65_400), "01:05");
+    assert.equal(clock(-5), "00:00");
 });
 
 test("long paths keep their end", () => {

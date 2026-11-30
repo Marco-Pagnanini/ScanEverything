@@ -7,14 +7,14 @@ use crate::porting::finding::Finding;
 use crate::porting::manifest::{
     Need, ToolKind, ToolManifest, load_user_manifests, save_manifest, user_tools_dir, validate_manifest,
 };
-use crate::porting::process::ToolCheck;
+use crate::porting::process::{StopSignal, ToolCheck};
 use crate::porting::tools::{generic, maven};
 
 /*
     Report of a scan
 */
 
-#[derive(Debug, Serialize, PartialEq, TS)]
+#[derive(Debug, Clone, Serialize, PartialEq, TS)]
 #[ts(export)]
 #[serde(rename_all = "lowercase")]
 pub enum StepStatus {
@@ -23,7 +23,7 @@ pub enum StepStatus {
     Skipped,
 }
 
-#[derive(Debug, Serialize, TS)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct StepResult {
     pub name: String,
@@ -73,6 +73,63 @@ impl ScanReport {
             findings: 0,
             detail: Some(reason.to_string()),
         });
+    }
+}
+
+/*
+    Steps: each one is announced while the scan runs and recorded in the report
+*/
+
+const STOPPED: &str = "Stopped by the user";
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum ScanEvent {
+    Started { name: String },
+    Finished { step: StepResult },
+}
+
+struct Steps<'a> {
+    report: ScanReport,
+    stop: &'a StopSignal,
+    on_event: &'a dyn Fn(ScanEvent),
+}
+
+impl Steps<'_> {
+    fn run<T>(&mut self, name: &str, work: impl FnOnce() -> Result<(T, Vec<Finding>), String>) -> Option<T> {
+        if self.stop.is_stopped() {
+            self.skip(name, STOPPED);
+            return None;
+        }
+        (self.on_event)(ScanEvent::Started { name: name.to_string() });
+        let value = match work() {
+            Ok((value, found)) => {
+                self.report.ok(name, found);
+                Some(value)
+            }
+            Err(_) if self.stop.is_stopped() => {
+                self.report.skipped(name, STOPPED);
+                None
+            }
+            Err(e) => {
+                self.report.failed(name, e);
+                None
+            }
+        };
+        self.finished();
+        value
+    }
+
+    fn skip(&mut self, name: &str, reason: &str) {
+        self.report.skipped(name, reason);
+        self.finished();
+    }
+
+    fn finished(&self) {
+        if let Some(step) = self.report.steps.last() {
+            (self.on_event)(ScanEvent::Finished { step: step.clone() });
+        }
     }
 }
 
@@ -149,8 +206,8 @@ pub fn check_tools() -> Vec<ToolCheck> {
     Pipeline
 */
 
-pub fn scan(input: &Path, tools: &[String]) -> ScanReport {
-    let mut report = ScanReport::new();
+pub fn scan(input: &Path, tools: &[String], stop: &StopSignal, on_event: &dyn Fn(ScanEvent)) -> ScanReport {
+    let mut steps = Steps { report: ScanReport::new(), stop, on_event };
     let jar = is_jar(input);
 
     let chosen: Vec<ToolManifest> = manifests()
@@ -168,37 +225,21 @@ pub fn scan(input: &Path, tools: &[String]) -> ScanReport {
     let classes = if !needs(Need::Classes) {
         None
     } else if jar {
-        report.skipped("Build", "the input is a jar");
+        steps.skip("Build", "the input is a jar");
         Some(input.to_path_buf())
     } else {
-        match maven::build(input) {
-            Ok(classes) => {
-                report.ok("Build", Vec::new());
-                Some(classes)
-            }
-            Err(e) => {
-                report.failed("Build", e);
-                None
-            }
-        }
+        steps.run("Build", || maven::build(input, stop).map(|classes| (classes, Vec::new())))
     };
 
     let deps = if !needs(Need::Dependencies) {
         None
     } else if jar {
-        report.skipped("Copy dependencies", "the input is a jar");
+        steps.skip("Copy dependencies", "the input is a jar");
         None
     } else {
-        match maven::copy_dependencies(input) {
-            Ok(deps) => {
-                report.ok("Copy dependencies", Vec::new());
-                Some(deps)
-            }
-            Err(e) => {
-                report.failed("Copy dependencies", e);
-                None
-            }
-        }
+        steps.run("Copy dependencies", || {
+            maven::copy_dependencies(input, stop).map(|deps| (deps, Vec::new()))
+        })
     };
 
     let mut vars = generic::base_vars();
@@ -218,18 +259,20 @@ pub fn scan(input: &Path, tools: &[String]) -> ScanReport {
             Need::Dependencies => deps.is_none(),
         });
 
-        if let Some(reason) = not_ready(generic::check(manifest, &vars)) {
-            report.skipped(&manifest.name, &reason);
+        if stop.is_stopped() {
+            steps.skip(&manifest.name, STOPPED);
+        } else if let Some(reason) = not_ready(generic::check(manifest, &vars)) {
+            steps.skip(&manifest.name, &reason);
         } else if let Some(need) = missing {
-            report.skipped(&manifest.name, need_label(*need));
+            steps.skip(&manifest.name, need_label(*need));
         } else {
-            match generic::analyze(manifest, &vars, &out_dir) {
-                Ok(found) => report.ok(&manifest.name, found),
-                Err(e) => report.failed(&manifest.name, e),
-            }
+            steps.run(&manifest.name, || {
+                generic::analyze(manifest, &vars, &out_dir, stop).map(|found| ((), found))
+            });
         }
     }
 
+    let mut report = steps.report;
     report.findings.sort_by_key(|f| (!f.security, f.severity));
     report
 }
@@ -298,10 +341,49 @@ mod tests {
         assert!(ids.contains(&"dependency-check"));
     }
 
+    fn scan_quietly(input: &Path, tools: &[String]) -> ScanReport {
+        scan(input, tools, &StopSignal::default(), &|_| {})
+    }
+
+    #[test]
+    fn un_evento_per_ogni_step() {
+        let all = ["spotbugs".to_string(), "dependency-check".to_string()];
+        let events = std::cell::RefCell::new(Vec::new());
+        let report = scan(Path::new("."), &all, &StopSignal::default(), &|e| {
+            events.borrow_mut().push(match e {
+                ScanEvent::Started { name } => format!("started {name}"),
+                ScanEvent::Finished { step } => format!("finished {}", step.name),
+            })
+        });
+        let events = events.into_inner();
+        assert_eq!(
+            events[..4],
+            ["started Build", "finished Build", "started Copy dependencies", "finished Copy dependencies"]
+        );
+        let tools: Vec<String> = report.steps[2..].iter().map(|s| format!("finished {}", s.name)).collect();
+        assert_eq!(events[4..], tools);
+    }
+
+    #[test]
+    fn dopo_lo_stop_salta_tutti_gli_step() {
+        let all = ["spotbugs".to_string(), "dependency-check".to_string()];
+        let stop = StopSignal::default();
+        stop.stop();
+        let started = std::cell::Cell::new(0);
+        let report = scan(Path::new("."), &all, &stop, &|e| {
+            if let ScanEvent::Started { .. } = e {
+                started.set(started.get() + 1);
+            }
+        });
+        assert_eq!(started.get(), 0);
+        assert_eq!(report.steps.len(), 4);
+        assert!(report.steps.iter().all(|s| s.status == StepStatus::Skipped && s.detail.as_deref() == Some(STOPPED)));
+    }
+
     #[test]
     fn build_fallita_non_blocca_il_report() {
         let all = ["spotbugs".to_string(), "dependency-check".to_string()];
-        let report = scan(Path::new("."), &all);
+        let report = scan_quietly(Path::new("."), &all);
         let status: Vec<&StepStatus> = report.steps.iter().map(|s| &s.status).collect();
         assert_eq!(
             status,
@@ -317,14 +399,14 @@ mod tests {
 
     #[test]
     fn nessuno_strumento_scelto() {
-        let report = scan(Path::new("."), &[]);
+        let report = scan_quietly(Path::new("."), &[]);
         assert!(report.steps.is_empty());
     }
 
     #[test]
     fn solo_dependency_check_non_compila() {
         let only = ["dependency-check".to_string()];
-        let report = scan(Path::new("."), &only);
+        let report = scan_quietly(Path::new("."), &only);
         let names: Vec<&str> = report.steps.iter().map(|s| s.name.as_str()).collect();
         assert_eq!(names, ["Copy dependencies", "Dependency-Check"]);
     }

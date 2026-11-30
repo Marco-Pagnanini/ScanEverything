@@ -1,18 +1,18 @@
 use std::path::{Path, PathBuf};
 
-use crate::porting::process::{ToolCheck, check_tool, last_lines, run};
+use crate::porting::process::{StopSignal, ToolCheck, check_tool, last_lines, run_until_stopped};
 
 /// Controlla che Maven sia installato.
 pub fn check() -> ToolCheck {
         check_tool("maven", "Maven", "mvn", &["-version"])
 }
 
-fn mvn(project: &Path, args: &[&str]) -> Result<(), String> {
+fn mvn(project: &Path, args: &[&str], stop: &StopSignal) -> Result<(), String> {
     if !project.join("pom.xml").is_file() {
         return Err(format!("No pom.xml in {}", project.display()));
     }
 
-    let out = run("mvn", args, project)?;
+    let out = run_until_stopped("mvn", args, project, stop)?;
 
     if out.code != Some(0) {
         return Err(format!(
@@ -28,8 +28,8 @@ fn mvn(project: &Path, args: &[&str]) -> Result<(), String> {
 
 /// Step "Build": compila un progetto Maven.
 /// Restituisce la cartella con le classi compilate (target/classes).
-pub fn build(project: &Path) -> Result<PathBuf, String> {
-    mvn(project, &["-B", "-q", "package", "-DskipTests"])?;
+pub fn build(project: &Path, stop: &StopSignal) -> Result<PathBuf, String> {
+    mvn(project, &["-B", "-q", "package", "-DskipTests"], stop)?;
 
     let classes = project.join("target").join("classes");
     if classes.is_dir() {
@@ -39,10 +39,11 @@ pub fn build(project: &Path) -> Result<PathBuf, String> {
     }
 }
 
-pub fn copy_dependencies(project: &Path) -> Result<PathBuf, String> {
+pub fn copy_dependencies(project: &Path, stop: &StopSignal) -> Result<PathBuf, String> {
     mvn(
         project,
         &["-B", "-q", "dependency:copy-dependencies", "-DincludeScope=runtime"],
+        stop,
     )?;
 
     let deps = project.join("target").join("dependency");
@@ -62,13 +63,13 @@ mod tests {
 
     #[test]
     fn cartella_senza_pom() {
-        let err = build(Path::new(".")).unwrap_err();
+        let err = build(Path::new("."), &StopSignal::default()).unwrap_err();
         assert!(err.contains("pom.xml"));
     }
 
         #[test]
     fn dipendenze_senza_pom() {
-        let err = copy_dependencies(Path::new(".")).unwrap_err();
+        let err = copy_dependencies(Path::new("."), &StopSignal::default()).unwrap_err();
         assert!(err.contains("pom.xml"));
     }
 }

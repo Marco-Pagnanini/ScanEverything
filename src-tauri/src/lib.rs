@@ -4,8 +4,11 @@ use std::path::Path;
 
 use porting::finding::Finding;
 use porting::parsers::sarif::parse_sarif_to_finding;
-use porting::pipeline::{self, ScanReport, ToolCatalog};
-use porting::process::ToolCheck;
+use tauri::State;
+use tauri::ipc::Channel;
+
+use porting::pipeline::{self, ScanEvent, ScanReport, ToolCatalog};
+use porting::process::{StopSignal, ToolCheck};
 use porting::manifest::TEMPLATE;
 
 #[tauri::command]
@@ -36,10 +39,26 @@ async fn check_tools() -> Vec<ToolCheck> {
 }
 
 #[tauri::command]
-async fn scan_project(input: String, tools: Vec<String>) -> Result<ScanReport, String> {
-    tauri::async_runtime::spawn_blocking(move || pipeline::scan(Path::new(&input), &tools))
-        .await
-        .map_err(|e| format!("Internal error: {e}"))
+async fn scan_project(
+    input: String,
+    tools: Vec<String>,
+    on_event: Channel<ScanEvent>,
+    stop: State<'_, StopSignal>,
+) -> Result<ScanReport, String> {
+    let stop = stop.inner().clone();
+    stop.reset();
+    tauri::async_runtime::spawn_blocking(move || {
+        pipeline::scan(Path::new(&input), &tools, &stop, &|event| {
+            let _ = on_event.send(event);
+        })
+    })
+    .await
+    .map_err(|e| format!("Internal error: {e}"))
+}
+
+#[tauri::command]
+fn cancel_scan(stop: State<'_, StopSignal>) {
+    stop.stop();
 }
 
 #[tauri::command]
@@ -62,11 +81,13 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .manage(StopSignal::default())
         .invoke_handler(tauri::generate_handler![
             load_findings,
             list_tools,
             check_tools,
             scan_project,
+            cancel_scan,
             manifest_template,
             validate_tool,
             save_tool

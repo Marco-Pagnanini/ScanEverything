@@ -3,6 +3,7 @@ import type { ScanReport } from "./bindings/ScanReport";
 import type { ToolCatalog } from "./bindings/ToolCatalog";
 import type { ToolCheck } from "./bindings/ToolCheck";
 import {
+    cancelScan,
     checkTools,
     listTools,
     manifestTemplate,
@@ -15,6 +16,7 @@ import {
 } from "./api";
 import { Button } from "./components/base";
 import { AppShell, ToolEditorModal, type NavItem } from "./components/composite";
+import { applyEvent, type StepProgress } from "./lib/progress";
 import { MAVEN, baseName, readiness, runBlocker } from "./lib/tools";
 import { PipelinePage } from "./pages/PipelinePage";
 import { ReportPage } from "./pages/ReportPage";
@@ -43,6 +45,8 @@ function App() {
     const [error, setError] = useState<string | null>(null);
     const [running, setRunning] = useState(false);
     const [startedAt, setStartedAt] = useState<number | null>(null);
+    const [progress, setProgress] = useState<StepProgress[]>([]);
+    const [stopRequested, setStopRequested] = useState(false);
     const [editorOpen, setEditorOpen] = useState(false);
 
     /* Tools */
@@ -77,6 +81,7 @@ function App() {
         if (!path) return;
         setInput(path);
         setReport(null);
+        setProgress([]);
         setError(null);
         if (page === "splash") setPage("pipeline");
     }
@@ -89,16 +94,23 @@ function App() {
         if (!input || blocker || running) return;
         setError(null);
         setReport(null);
+        setProgress([]);
+        setStopRequested(false);
         setRunning(true);
         setStartedAt(Date.now());
         setPage("run");
         try {
-            setReport(await scanProject(input, selected));
+            setReport(await scanProject(input, selected, (event) => setProgress((p) => applyEvent(p, event, Date.now()))));
         } catch (e) {
             setError(String(e));
         } finally {
             setRunning(false);
         }
+    }
+
+    function stop() {
+        setStopRequested(true);
+        cancelScan().catch((e) => setError(String(e)));
     }
 
     if (page === "splash") {
@@ -191,10 +203,13 @@ function App() {
                         selected={selected}
                         input={input}
                         running={running}
+                        stopRequested={stopRequested}
                         startedAt={startedAt}
+                        progress={progress}
                         report={report}
                         error={error}
                         onRetry={scan}
+                        onStop={stop}
                         onOpenReport={() => setPage("report")}
                     />
                 )}
