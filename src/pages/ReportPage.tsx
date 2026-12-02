@@ -48,9 +48,22 @@ export function ReportPage({ report, running, onGoRun, onOpenUrl }: Props) {
     }
 
     const incomplete = report.steps.filter((s) => s.status !== "ok");
+    const measured = report.steps.filter((s) => s.metric);
+    const measures = measured.length > 0 && (
+        <Card title="Measures" subtitle="Taken while the project's tests ran">
+            <div className="se-measures">
+                {measured.map((s) => (
+                    <div key={s.name} className="se-measure">
+                        <span>{s.name}</span>
+                        <strong className="se-num">{s.metric}</strong>
+                    </div>
+                ))}
+            </div>
+        </Card>
+    );
 
     if (report.findings.length === 0) {
-        return incomplete.length === 0 ? (
+        const empty = incomplete.length === 0 ? (
             <EmptyState title="No problems found by the tools you ran">
                 That covers only what these tools look for. A different tool may still find something.
             </EmptyState>
@@ -58,6 +71,14 @@ export function ReportPage({ report, running, onGoRun, onOpenUrl }: Props) {
             <EmptyState title="No findings, but the run was incomplete" actions={seeRun}>
                 {incomplete.map((s) => s.name).join(", ")} did not finish, so this result says little.
             </EmptyState>
+        );
+        return measures ? (
+            <div className="se-page">
+                {measures}
+                {empty}
+            </div>
+        ) : (
+            empty
         );
     }
 
@@ -88,6 +109,8 @@ export function ReportPage({ report, running, onGoRun, onOpenUrl }: Props) {
                 active={filters.severity}
                 onPick={(severity) => setFilters({ ...filters, severity })}
             />
+
+            {measures}
 
             <Card flush>
                 <FindingFilters

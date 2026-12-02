@@ -1,0 +1,26 @@
+id = "jacoco"
+name = "JaCoCo"
+kind = "dynamic"
+description = "Runs the project's tests and measures how many lines they cover."
+
+[check]
+program = "mvn"
+args = ["-version"]
+
+[run]
+program = "mvn"
+args = [
+    "-B",
+    "-q",
+    "-f",
+    "{project}/pom.xml",
+    "org.jacoco:jacoco-maven-plugin:0.8.16:prepare-agent",
+    "test",
+    "org.jacoco:jacoco-maven-plugin:0.8.16:report",
+    "-Dmaven.test.failure.ignore=true",
+]
+
+# Relative to {out}, the project's target folder: JaCoCo's default report path
+[output]
+file = "site/jacoco/jacoco.xml"
+format = "jacoco-xml"

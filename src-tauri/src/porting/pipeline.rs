@@ -5,9 +5,10 @@ use ts_rs::TS;
 
 use crate::porting::finding::Finding;
 use crate::porting::manifest::{
-    Need, ToolKind, ToolManifest, load_user_manifests, save_manifest, user_tools_dir, validate_manifest,
+    Need, OutputFormat, ToolKind, ToolManifest, load_user_manifests, save_manifest, user_tools_dir, validate_manifest,
 };
 use crate::porting::process::{StopSignal, ToolCheck};
+use crate::porting::tools::generic::Analysis;
 use crate::porting::tools::{generic, maven};
 
 /*
@@ -29,6 +30,7 @@ pub struct StepResult {
     pub name: String,
     pub status: StepStatus,
     pub findings: usize,
+    pub metric: Option<String>,
     pub detail: Option<String>,
 }
 
@@ -47,14 +49,15 @@ impl ScanReport {
         }
     }
 
-    fn ok(&mut self, name: &str, found: Vec<Finding>) {
+    fn ok(&mut self, name: &str, analysis: Analysis) {
         self.steps.push(StepResult {
             name: name.to_string(),
             status: StepStatus::Ok,
-            findings: found.len(),
+            findings: analysis.findings.len(),
+            metric: analysis.metric,
             detail: None,
         });
-        self.findings.extend(found);
+        self.findings.extend(analysis.findings);
     }
 
     fn failed(&mut self, name: &str, error: String) {
@@ -62,6 +65,7 @@ impl ScanReport {
             name: name.to_string(),
             status: StepStatus::Failed,
             findings: 0,
+            metric: None,
             detail: Some(error),
         });
     }
@@ -71,6 +75,7 @@ impl ScanReport {
             name: name.to_string(),
             status: StepStatus::Skipped,
             findings: 0,
+            metric: None,
             detail: Some(reason.to_string()),
         });
     }
@@ -97,15 +102,15 @@ struct Steps<'a> {
 }
 
 impl Steps<'_> {
-    fn run<T>(&mut self, name: &str, work: impl FnOnce() -> Result<(T, Vec<Finding>), String>) -> Option<T> {
+    fn run<T>(&mut self, name: &str, work: impl FnOnce() -> Result<(T, Analysis), String>) -> Option<T> {
         if self.stop.is_stopped() {
             self.skip(name, STOPPED);
             return None;
         }
         (self.on_event)(ScanEvent::Started { name: name.to_string() });
         let value = match work() {
-            Ok((value, found)) => {
-                self.report.ok(name, found);
+            Ok((value, analysis)) => {
+                self.report.ok(name, analysis);
                 Some(value)
             }
             Err(_) if self.stop.is_stopped() => {
@@ -145,6 +150,7 @@ pub struct ToolInfo {
     pub kind: ToolKind,
     pub description: String,
     pub needs: Vec<Need>,
+    pub output: OutputFormat,
     pub source: Option<String>,
 }
 #[derive(Debug, Serialize, TS)]
@@ -172,6 +178,7 @@ pub fn list_tools() -> ToolCatalog {
             kind: m.kind,
             description: m.description,
             needs: m.run.needs,
+            output: m.output.format,
             source: m.source.map(|path| path.display().to_string()),
         })
         .collect();
@@ -228,7 +235,7 @@ pub fn scan(input: &Path, tools: &[String], stop: &StopSignal, on_event: &dyn Fn
         steps.skip("Build", "the input is a jar");
         Some(input.to_path_buf())
     } else {
-        steps.run("Build", || maven::build(input, stop).map(|classes| (classes, Vec::new())))
+        steps.run("Build", || maven::build(input, stop).map(|classes| (classes, Analysis::default())))
     };
 
     let deps = if !needs(Need::Dependencies) {
@@ -238,7 +245,7 @@ pub fn scan(input: &Path, tools: &[String], stop: &StopSignal, on_event: &dyn Fn
         None
     } else {
         steps.run("Copy dependencies", || {
-            maven::copy_dependencies(input, stop).map(|deps| (deps, Vec::new()))
+            maven::copy_dependencies(input, stop).map(|deps| (deps, Analysis::default()))
         })
     };
 
@@ -267,7 +274,7 @@ pub fn scan(input: &Path, tools: &[String], stop: &StopSignal, on_event: &dyn Fn
             steps.skip(&manifest.name, need_label(*need));
         } else {
             steps.run(&manifest.name, || {
-                generic::analyze(manifest, &vars, &out_dir, stop).map(|found| ((), found))
+                generic::analyze(manifest, &vars, &out_dir, stop).map(|analysis| ((), analysis))
             });
         }
     }
@@ -409,5 +416,15 @@ mod tests {
         let report = scan_quietly(Path::new("."), &only);
         let names: Vec<&str> = report.steps.iter().map(|s| s.name.as_str()).collect();
         assert_eq!(names, ["Copy dependencies", "Dependency-Check"]);
+    }
+
+    #[test]
+    #[ignore = "runs Maven and the tests of samples/vulnapp"]
+    fn jacoco_misura_vulnapp() {
+        let vulnapp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../samples/vulnapp");
+        let report = scan_quietly(&vulnapp, &["jacoco".to_string()]);
+        let step = &report.steps[0];
+        assert_eq!(step.status, StepStatus::Ok, "{:?}", step.detail);
+        assert_eq!(step.metric.as_deref(), Some("88% lines"));
     }
 }

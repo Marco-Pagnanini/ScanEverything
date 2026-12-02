@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { ToolInfo } from "../../bindings/ToolInfo";
 import { Icon, toneColor, type IconName } from "../base";
-import { KINDS, NEED_LABEL, supportSteps, type SupportStep } from "../../lib/tools";
+import { KINDS, NEED_LABEL, OUTPUT_LABEL, supportSteps, type SupportStep } from "../../lib/tools";
 import { PipelineNode, type NodeStatus } from "./PipelineNode";
 import "./PipelineGraph.css";
 
@@ -81,7 +81,7 @@ export function PipelineGraph({ tools, selected, statusOf, onToggle, disabled }:
                                         tone={band.kind}
                                         kindLabel={band.label}
                                         ins={tool.needs.map((n) => NEED_LABEL[n]).join(" · ") || "project sources"}
-                                        outs="findings · SARIF"
+                                        outs={OUTPUT_LABEL[tool.output]}
                                         badge={tool.source ? "yours" : undefined}
                                         status={statusOf({ type: "tool", tool })}
                                         checked={selected.includes(tool.id)}

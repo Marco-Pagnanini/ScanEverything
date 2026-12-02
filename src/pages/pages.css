@@ -234,3 +234,26 @@
   text-align: center;
   color: var(--muted-foreground);
 }
+
+.se-measures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+}
+
+.se-measure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.se-measure span {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.se-measure strong {
+  font: 600 var(--text-xl) / 1.2 var(--font);
+  letter-spacing: -0.02em;
+  color: var(--dynamic);
+}

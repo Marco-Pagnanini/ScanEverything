@@ -1,4 +1,5 @@
 import type { Need } from "../bindings/Need";
+import type { OutputFormat } from "../bindings/OutputFormat";
 import type { ToolCheck } from "../bindings/ToolCheck";
 import type { ToolInfo } from "../bindings/ToolInfo";
 import type { ToolKind } from "../bindings/ToolKind";
@@ -17,6 +18,11 @@ export const KINDS: { kind: ToolKind; label: string; hint: string }[] = [
 export const NEED_LABEL: Record<Need, string> = {
     classes: "compiled classes",
     dependencies: "dependency jars",
+};
+
+export const OUTPUT_LABEL: Record<OutputFormat, string> = {
+    sarif: "findings · SARIF",
+    "jacoco-xml": "line coverage",
 };
 
 const SUPPORT_STEPS: SupportStep[] = [

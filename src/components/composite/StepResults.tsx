@@ -11,6 +11,7 @@ const STATUS: Record<StepStatus, { icon: IconName; label: string }> = {
 
 export function stepOutcome(step: StepResult, isTool: boolean): string {
     if (step.status !== "ok" || !isTool) return STATUS[step.status].label;
+    if (step.metric) return step.metric;
     return step.findings === 1 ? "1 finding" : `${step.findings} findings`;
 }
 

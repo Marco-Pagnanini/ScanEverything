@@ -3,6 +3,7 @@ use std::path::Path;
 
 use crate::porting::finding::Finding;
 use crate::porting::manifest::{OutputFormat, ToolManifest, expand, expand_all};
+use crate::porting::parsers::jacoco::parse_jacoco_coverage;
 use crate::porting::parsers::sarif::parse_sarif_to_finding;
 use crate::porting::process::{StopSignal, ToolCheck, check_tool, last_lines, run_until_stopped};
 
@@ -38,12 +39,19 @@ pub fn check(manifest: &ToolManifest, vars: &HashMap<String, String>) -> Vec<Too
     checks
 }
 
+/// What a tool gives back: findings, or a measure such as coverage.
+#[derive(Debug, Default)]
+pub struct Analysis {
+    pub findings: Vec<Finding>,
+    pub metric: Option<String>,
+}
+
 pub fn analyze(
     manifest: &ToolManifest,
     vars: &HashMap<String, String>,
     out_dir: &Path,
     stop: &StopSignal,
-) -> Result<Vec<Finding>, String> {
+) -> Result<Analysis, String> {
     std::fs::create_dir_all(out_dir)
         .map_err(|e| format!("Cannot create {}: {e}", out_dir.display()))?;
     let output = out_dir.join(&manifest.output.file);
@@ -64,7 +72,8 @@ pub fn analyze(
     })?;
 
     match manifest.output.format {
-        OutputFormat::Sarif => parse_sarif_to_finding(&text),
+        OutputFormat::Sarif => Ok(Analysis { findings: parse_sarif_to_finding(&text)?, metric: None }),
+        OutputFormat::JacocoXml => Ok(Analysis { findings: Vec::new(), metric: Some(parse_jacoco_coverage(&text)?) }),
     }
 }
 
@@ -106,8 +115,9 @@ format = "sarif"
     fn analizza_con_un_manifest() {
         let out = std::env::temp_dir().join("se-test-generic-ok");
         let manifest = parse_manifest(COPY).unwrap();
-        let findings = analyze(&manifest, &test_vars(&out), &out, &StopSignal::default()).unwrap();
-        assert_eq!(findings.len(), 10);
+        let analysis = analyze(&manifest, &test_vars(&out), &out, &StopSignal::default()).unwrap();
+        assert_eq!(analysis.findings.len(), 10);
+        assert!(analysis.metric.is_none());
     }
 
     #[test]
