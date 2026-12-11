@@ -18,8 +18,15 @@
   overflow: hidden auto;
 }
 
+.se-side__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 14px 30px 22px;
+}
+
 .se-side__brand {
-  margin: 0 22px 30px;
   padding: 0;
   border: 0;
   border-radius: var(--r-sm);
@@ -38,6 +45,28 @@
 
 .se-side__initials {
   display: none;
+}
+
+.se-side__toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    color var(--fast),
+    background-color var(--fast);
+}
+
+.se-side__toggle:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
 }
 
 .se-side__label {
@@ -240,64 +269,67 @@
   overflow: auto;
 }
 
-/* Narrow window: icon rail */
+/* Collapsed sidebar: icon rail */
+.se-shell {
+  transition: grid-template-columns var(--medium) var(--ease-out);
+}
+
+.se-shell.is-collapsed {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.is-collapsed .se-side {
+  align-items: center;
+  padding-top: 22px;
+}
+
+.is-collapsed .se-side__text,
+.is-collapsed .se-side__label,
+.is-collapsed .se-side__word {
+  display: none;
+}
+
+.is-collapsed .se-side__initials {
+  display: inline;
+}
+
+.is-collapsed .se-side__head {
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 24px;
+}
+
+.is-collapsed .se-side__item {
+  width: 44px;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+}
+
+.is-collapsed .se-side__badge {
+  position: absolute;
+  top: 2px;
+  right: -4px;
+  padding: 0 5px;
+}
+
+.is-collapsed .se-side__project {
+  margin: 0;
+  padding: 8px 6px;
+}
+
+.is-collapsed .se-side__project-row {
+  justify-content: center;
+}
+
+.is-collapsed .se-side__project-actions {
+  flex-direction: column;
+  align-items: center;
+  margin: 6px 0 0;
+}
+
+/* Narrow window */
 @media (max-width: 960px) {
-  .se-shell {
-    grid-template-columns: 72px minmax(0, 1fr);
-  }
-
-  .se-side {
-    align-items: center;
-    padding-top: 22px;
-  }
-
-  .se-side__text,
-  .se-side__label,
-  .se-side__word {
-    display: none;
-  }
-
-  .se-side__initials {
-    display: inline;
-  }
-
-  .se-side__brand {
-    margin: 0 0 24px;
-  }
-
-  .se-side__item {
-    width: 44px;
-    margin: 0;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .se-side__item::before {
-    left: -14px;
-  }
-
-  .se-side__badge {
-    position: absolute;
-    top: 2px;
-    right: -4px;
-    padding: 0 5px;
-  }
-
-  .se-side__project {
-    margin: 0;
-    padding: 8px 6px;
-  }
-
-  .se-side__project-row {
-    justify-content: center;
-  }
-
-  .se-side__project-actions {
-    flex-direction: column;
-    align-items: center;
-    margin: 6px 0 0;
-  }
-
   .se-main {
     padding: 20px 18px 16px;
   }
