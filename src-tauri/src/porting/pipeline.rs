@@ -8,6 +8,7 @@ use crate::porting::manifest::{
     Need, OutputFormat, ToolKind, ToolManifest, load_user_manifests, save_manifest, user_tools_dir, validate_manifest,
 };
 use crate::porting::process::{StopSignal, ToolCheck};
+use crate::porting::tools::app::{self, AppTarget};
 use crate::porting::tools::generic::Analysis;
 use crate::porting::tools::{generic, maven};
 
@@ -151,6 +152,8 @@ pub struct ToolInfo {
     pub description: String,
     pub needs: Vec<Need>,
     pub output: OutputFormat,
+    /// Variables the tool needs, such as an API key, that Settings can hold
+    pub env: Vec<String>,
     pub source: Option<String>,
 }
 #[derive(Debug, Serialize, TS)]
@@ -179,6 +182,7 @@ pub fn list_tools() -> ToolCatalog {
             description: m.description,
             needs: m.run.needs,
             output: m.output.format,
+            env: m.check.env,
             source: m.source.map(|path| path.display().to_string()),
         })
         .collect();
@@ -213,7 +217,13 @@ pub fn check_tools() -> Vec<ToolCheck> {
     Pipeline
 */
 
-pub fn scan(input: &Path, tools: &[String], stop: &StopSignal, on_event: &dyn Fn(ScanEvent)) -> ScanReport {
+pub fn scan(
+    input: &Path,
+    tools: &[String],
+    app: Option<&AppTarget>,
+    stop: &StopSignal,
+    on_event: &dyn Fn(ScanEvent),
+) -> ScanReport {
     let mut steps = Steps { report: ScanReport::new(), stop, on_event };
     let jar = is_jar(input);
 
@@ -249,6 +259,19 @@ pub fn scan(input: &Path, tools: &[String], stop: &StopSignal, on_event: &dyn Fn
         })
     };
 
+    // Kept until the end of the scan: dropping it ends the app
+    let running_app = if !needs(Need::App) {
+        None
+    } else if let Some(target) = app.filter(|t| !t.url.trim().is_empty()) {
+        let dir = if jar { input.parent().unwrap_or(input) } else { input };
+        steps.run("Start app", || {
+            app::start(target, dir, &out_dir, stop).map(|running| (running, Analysis::default()))
+        })
+    } else {
+        steps.skip("Start app", "no app URL: add it in Pipeline");
+        None
+    };
+
     let mut vars = generic::base_vars();
     vars.insert("out".to_string(), out_dir.display().to_string());
     vars.insert("name".to_string(), project_name(input));
@@ -259,11 +282,15 @@ pub fn scan(input: &Path, tools: &[String], stop: &StopSignal, on_event: &dyn Fn
     if let Some(deps) = &deps {
         vars.insert("dependencies".to_string(), deps.display().to_string());
     }
+    if let (Some(_), Some(target)) = (&running_app, app) {
+        vars.insert("url".to_string(), target.url.trim().to_string());
+    }
 
     for manifest in &chosen {
         let missing = manifest.run.needs.iter().find(|need| match need {
             Need::Classes => classes.is_none(),
             Need::Dependencies => deps.is_none(),
+            Need::App => running_app.is_none(),
         });
 
         if stop.is_stopped() {
@@ -279,6 +306,7 @@ pub fn scan(input: &Path, tools: &[String], stop: &StopSignal, on_event: &dyn Fn
         }
     }
 
+    drop(running_app);
     let mut report = steps.report;
     report.findings.sort_by_key(|f| (!f.security, f.severity));
     report
@@ -288,6 +316,7 @@ fn need_label(need: Need) -> &'static str {
     match need {
         Need::Classes => "no compiled classes",
         Need::Dependencies => "no libraries to analyze",
+        Need::App => "the app is not running",
     }
 }
 
@@ -349,14 +378,14 @@ mod tests {
     }
 
     fn scan_quietly(input: &Path, tools: &[String]) -> ScanReport {
-        scan(input, tools, &StopSignal::default(), &|_| {})
+        scan(input, tools, None, &StopSignal::default(), &|_| {})
     }
 
     #[test]
     fn un_evento_per_ogni_step() {
         let all = ["spotbugs".to_string(), "dependency-check".to_string()];
         let events = std::cell::RefCell::new(Vec::new());
-        let report = scan(Path::new("."), &all, &StopSignal::default(), &|e| {
+        let report = scan(Path::new("."), &all, None, &StopSignal::default(), &|e| {
             events.borrow_mut().push(match e {
                 ScanEvent::Started { name } => format!("started {name}"),
                 ScanEvent::Finished { step } => format!("finished {}", step.name),
@@ -377,7 +406,7 @@ mod tests {
         let stop = StopSignal::default();
         stop.stop();
         let started = std::cell::Cell::new(0);
-        let report = scan(Path::new("."), &all, &stop, &|e| {
+        let report = scan(Path::new("."), &all, None, &stop, &|e| {
             if let ScanEvent::Started { .. } = e {
                 started.set(started.get() + 1);
             }
@@ -425,7 +454,29 @@ mod tests {
         let report = scan_quietly(&vulnapp, &["jacoco".to_string()]);
         let step = &report.steps[0];
         assert_eq!(step.status, StepStatus::Ok, "{:?}", step.detail);
-        assert_eq!(step.metric.as_deref(), Some("88% lines"));
+        // The unit tests cover VulnerableService, not the WebApp that ZAP attacks
+        assert_eq!(step.metric.as_deref(), Some("14% lines"));
+    }
+
+    #[test]
+    #[ignore = "starts the vulnapp WebApp and attacks it with ZAP for a few minutes"]
+    fn zap_attacca_la_webapp_di_vulnapp() {
+        let vulnapp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../samples/vulnapp");
+        let app = AppTarget {
+            url: "http://localhost:8099".to_string(),
+            start: "mvn -q compile exec:java -Dexec.mainClass=com.example.vulnapp.WebApp".to_string(),
+        };
+        let report = scan(&vulnapp, &["zap".to_string()], Some(&app), &StopSignal::default(), &|_| {});
+        for step in &report.steps {
+            assert_eq!(step.status, StepStatus::Ok, "{}: {:?}", step.name, step.detail);
+        }
+        let mut found: Vec<String> = report.findings.iter().map(|f| format!("{:?} {} {:?}", f.severity, f.title, f.cwe)).collect();
+        found.sort();
+        println!("{}", found.join("\n"));
+        let cwes: Vec<&str> = report.findings.iter().filter_map(|f| f.cwe.as_deref()).collect();
+        assert!(cwes.contains(&"CWE-89") && cwes.contains(&"CWE-22"), "{cwes:?}");
+        assert!(report.findings.iter().all(|f| f.kind == ToolKind::Dynamic && f.security));
+        assert!(std::net::TcpStream::connect("127.0.0.1:8099").is_err(), "the app must be stopped after the scan");
     }
 
     #[test]
@@ -435,6 +486,6 @@ mod tests {
         let report = scan_quietly(&vulnapp, &["jazzer".to_string()]);
         assert_eq!(report.steps[0].status, StepStatus::Ok, "{:?}", report.steps[0].detail);
         let f = &report.findings[0];
-        assert_eq!((f.title.as_str(), f.line, f.dynamic), ("SQL Injection", Some(23), true));
+        assert_eq!((f.title.as_str(), f.line, f.kind), ("SQL Injection", Some(23), ToolKind::Dynamic));
     }
 }

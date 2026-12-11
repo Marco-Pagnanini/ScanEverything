@@ -1,0 +1,29 @@
+[
+  {
+    "id": "vuln-0001",
+    "title": "SQL injection in the user lookup",
+    "severity": "high",
+    "timestamp": "2026-12-11 10:00:00 UTC",
+    "description": "The name parameter is concatenated into the SQL query.",
+    "impact": "An attacker can read every row of the users table.",
+    "target": "http://localhost:8099",
+    "endpoint": "/user",
+    "method": "GET",
+    "cwe": "CWE-89",
+    "poc_description": "name=x' OR '1'='1 returns a user that does not exist.",
+    "remediation_steps": "Use a PreparedStatement.",
+    "code_locations": [
+      { "file": "src/main/java/com/example/vulnapp/VulnerableService.java", "start_line": 23, "end_line": 23 }
+    ],
+    "finding_class": "dynamic"
+  },
+  {
+    "id": "vuln-0002",
+    "title": "Missing security headers",
+    "severity": "info",
+    "timestamp": "2026-12-11 10:05:00 UTC",
+    "target": "http://localhost:8099/",
+    "endpoint": "http://localhost:8099/",
+    "finding_class": "dynamic"
+  }
+]

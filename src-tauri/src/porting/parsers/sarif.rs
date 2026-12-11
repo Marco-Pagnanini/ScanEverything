@@ -1,4 +1,5 @@
 use crate::porting::finding::{Finding, Severity};
+use crate::porting::manifest::ToolKind;
 use serde::Deserialize;
 
 /*
@@ -32,6 +33,7 @@ struct Driver {
 #[derive(Debug, Deserialize)]
 struct Rule {
     id: String,
+    name: Option<String>,
     properties: Option<serde_json::Value>,
     relationships: Option<Vec<Relationship>>,
 }
@@ -133,9 +135,11 @@ pub fn parse_sarif_to_finding(text: &str) -> Result<Vec<Finding>, String> {
                 .and_then(|a| a.uri.as_deref())
                 .map(clean_uri);
 
+            // In a URL (a web scanner such as ZAP) the line is in the HTTP response, not in the code
             let line = place
                 .and_then(|p| p.region.as_ref())
-                .and_then(|r| r.start_line);
+                .and_then(|r| r.start_line)
+                .filter(|_| !file.as_deref().is_some_and(is_web_address));
 
             let package = result
                 .locations
@@ -147,7 +151,9 @@ pub fn parse_sarif_to_finding(text: &str) -> Result<Vec<Finding>, String> {
             let cve = rule_id.starts_with("CVE-").then(|| rule_id.clone());
 
             let message = result.message.text.clone().unwrap_or_else(|| rule_id.clone());
-            let title = short_title(&message);
+            let title = rule
+                .and_then(|r| r.name.clone())
+                .unwrap_or_else(|| short_title(&message));
             let description = (message.trim() != title).then_some(message);
 
             findings.push(Finding {
@@ -165,7 +171,7 @@ pub fn parse_sarif_to_finding(text: &str) -> Result<Vec<Finding>, String> {
                 cve,
                 package,
                 description,
-                dynamic: false,
+                kind: ToolKind::Static,
             });
         }
     }
@@ -244,6 +250,10 @@ fn short_title(message: &str) -> String {
     }
 }
 
+fn is_web_address(uri: &str) -> bool {
+    uri.starts_with("http://") || uri.starts_with("https://")
+}
+
 fn clean_uri(uri: &str) -> String {
     uri.strip_prefix("file://").unwrap_or(uri).to_string()
 }
@@ -253,6 +263,23 @@ fn clean_uri(uri: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const ZAP: &str = r#"{"runs":[{"tool":{"driver":{"name":"ZAP","rules":[
+        {"id":"40018","name":"SQL Injection",
+         "relationships":[{"target":{"id":"89","toolComponent":{"name":"CWE"}}}]}]}},
+      "results":[{"ruleId":"40018","level":"error",
+        "message":{"text":"The page results were successfully manipulated."},
+        "locations":[{"physicalLocation":{"artifactLocation":{"uri":"http://localhost:8099/user?name=x"},
+                                          "region":{"startLine":3}}}]}]}]}"#;
+
+    #[test]
+    fn titolo_dalla_regola_e_niente_riga_negli_url() {
+        let f = &parse_sarif_to_finding(ZAP).unwrap()[0];
+        assert_eq!(f.title, "SQL Injection");
+        assert_eq!(f.description.as_deref(), Some("The page results were successfully manipulated."));
+        assert_eq!(f.cwe.as_deref(), Some("CWE-89"));
+        assert_eq!((f.file.as_deref(), f.line), (Some("http://localhost:8099/user?name=x"), None));
+    }
 
     // Il file viene incluso nel programma di test al momento della compilazione.
     const VULNAPP: &str = include_str!("../../../fixtures/spotbugs_vulnapp.sarif");

@@ -8,6 +8,7 @@ export type Tone =
     | "primary"
     | "static"
     | "dynamic"
+    | "agent"
     | "support"
     | "critical"
     | "high"
@@ -22,6 +23,7 @@ const TONES: Record<Tone, string> = {
     primary: "--primary",
     static: "--static",
     dynamic: "--dynamic",
+    agent: "--agent",
     support: "--support",
     critical: "--sev-critical",
     high: "--sev-high",

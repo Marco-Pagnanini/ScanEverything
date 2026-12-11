@@ -257,3 +257,67 @@
   letter-spacing: -0.02em;
   color: var(--dynamic);
 }
+
+/* Running app */
+.se-app-form {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(260px, 2fr);
+  gap: 14px;
+}
+
+.se-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.se-field > span {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+/* Report parts: one card per kind of analysis, in its color */
+.se-part > .se-card {
+  border-color: var(--tone);
+}
+
+.se-part .se-card__head {
+  background: var(--tone);
+  border-bottom-color: var(--tone);
+}
+
+.se-part .se-card__head h2 {
+  color: #fff;
+}
+
+.se-part .se-card__head p {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.se-part--agent .se-card__body {
+  background: #f2f3f4;
+}
+
+/* Settings */
+.se-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.se-settings__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.se-settings__save {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}

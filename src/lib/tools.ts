@@ -2,34 +2,47 @@ import type { Need } from "../bindings/Need";
 import type { OutputFormat } from "../bindings/OutputFormat";
 import type { ToolCheck } from "../bindings/ToolCheck";
 import type { ToolInfo } from "../bindings/ToolInfo";
+import type { AppTarget } from "../bindings/AppTarget";
 import type { ToolKind } from "../bindings/ToolKind";
 
 export const MAVEN = "maven";
 
 export type Readiness = "checking" | "ready" | "blocked";
 
-export type SupportStep = { name: string; need: Need; makes: string };
+export type SupportStep = { name: string; need: Need; by: string; ins: string; makes: string };
 
-export const KINDS: { kind: ToolKind; label: string; hint: string }[] = [
-    { kind: "static", label: "Static analysis", hint: "reads code and dependencies, runs nothing" },
-    { kind: "dynamic", label: "Dynamic analysis", hint: "runs the program and watches it" },
+export const KINDS: { kind: ToolKind; label: string; part: string; hint: string }[] = [
+    { kind: "static", label: "Static analysis", part: "Static part", hint: "reads code and dependencies, runs nothing" },
+    { kind: "dynamic", label: "Dynamic analysis", part: "Dynamic part", hint: "runs the program and watches it" },
+    { kind: "agent", label: "AI agent", part: "AI agent part", hint: "an AI pentester attacks the running app" },
 ];
 
 export const NEED_LABEL: Record<Need, string> = {
     classes: "compiled classes",
     dependencies: "dependency jars",
+    app: "running app",
 };
 
 export const OUTPUT_LABEL: Record<OutputFormat, string> = {
     sarif: "findings · SARIF",
     "jacoco-xml": "line coverage",
     jazzer: "findings · JUnit reports",
+    strix: "proven vulnerabilities",
 };
 
 const SUPPORT_STEPS: SupportStep[] = [
-    { name: "Build", need: "classes", makes: "compiled classes" },
-    { name: "Copy dependencies", need: "dependencies", makes: "dependency jars" },
+    { name: "Build", need: "classes", by: "Maven", ins: "project sources", makes: "compiled classes" },
+    { name: "Copy dependencies", need: "dependencies", by: "Maven", ins: "project sources", makes: "dependency jars" },
+    { name: "Start app", need: "app", by: "your command", ins: "start command · URL", makes: "running app" },
 ];
+
+/** Tools that attack the running app wait for the user to give its URL, so they start off. */
+export const onByDefault = (tool: ToolInfo) => !tool.needs.includes("app");
+
+export const isAppUrl = (url: string) => /^https?:\/\/\S+$/.test(url.trim());
+
+export const needsApp = (tools: ToolInfo[], selected: string[]) =>
+    tools.some((t) => selected.includes(t.id) && t.needs.includes("app"));
 
 /* Readiness */
 export function failedChecks(checks: ToolCheck[] | null, tool: string): ToolCheck[] {
@@ -47,15 +60,18 @@ export function runBlocker(state: {
     selected: string[];
     tools: ToolInfo[];
     checks: ToolCheck[] | null;
+    app: AppTarget;
 }): string | null {
-    const { input, selected, tools, checks } = state;
+    const { input, selected, tools, checks, app } = state;
     if (!input) return "Choose a project first";
     if (selected.length === 0) return "Turn on at least one tool";
     if (checks === null) return "Checking the tools…";
     if (checks.length === 0) return "The tool check did not finish";
     if (readiness(checks, MAVEN) === "blocked") return "Maven is not ready";
     const blocked = tools.find((t) => selected.includes(t.id) && readiness(checks, t.id) === "blocked");
-    return blocked ? `${blocked.name} is not ready` : null;
+    if (blocked) return `${blocked.name} is not ready`;
+    if (needsApp(tools, selected) && !isAppUrl(app.url)) return "Add the app URL in Pipeline";
+    return null;
 }
 
 /* Pipeline shape */

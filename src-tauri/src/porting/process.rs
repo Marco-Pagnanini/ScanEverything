@@ -1,6 +1,6 @@
 use std::io::ErrorKind;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -56,13 +56,20 @@ fn kill_group(_pid: u32) {}
 */
 
 pub fn run(path: &str, args: &[&str], dir: &Path) -> Result<CommandOutput, String> {
-    run_until_stopped(path, args, dir, &StopSignal::default())
+    run_until_stopped(path, args, &[], dir, &StopSignal::default())
 }
 
-pub fn run_until_stopped(path: &str, args: &[&str], dir: &Path, stop: &StopSignal) -> Result<CommandOutput, String> {
+pub fn run_until_stopped(
+    path: &str,
+    args: &[&str],
+    env: &[(String, String)],
+    dir: &Path,
+    stop: &StopSignal,
+) -> Result<CommandOutput, String> {
     let mut command = Command::new(path);
     command
         .args(args)
+        .envs(env.iter().map(|(name, value)| (name, value)))
         .current_dir(dir)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -89,6 +96,48 @@ pub fn run_until_stopped(path: &str, args: &[&str], dir: &Path, stop: &StopSigna
         stdout: String::from_utf8_lossy(&output.stdout).to_string(),
         stderr: String::from_utf8_lossy(&output.stderr).to_string(),
     })
+}
+
+/*
+    Background: a program that keeps running while the scan goes on, such as the app under test
+*/
+
+/// Ended, with every process it started, when dropped.
+#[derive(Debug)]
+pub struct Background {
+    child: Child,
+}
+
+impl Background {
+    /// The exit code, once the program has ended by itself.
+    pub fn exited(&mut self) -> Option<Option<i32>> {
+        self.child.try_wait().ok().flatten().map(|status| status.code())
+    }
+}
+
+impl Drop for Background {
+    fn drop(&mut self) {
+        kill_group(self.child.id());
+        let _ = self.child.wait();
+    }
+}
+
+/// Runs a shell command in the background, its output in `log`.
+pub fn start_in_background(command: &str, dir: &Path, log: &Path) -> Result<Background, String> {
+    let log_file = std::fs::File::create(log).map_err(|e| format!("Cannot create {}: {e}", log.display()))?;
+    let err_file = log_file.try_clone().map_err(|e| e.to_string())?;
+    let mut shell = Command::new("sh");
+    shell
+        .args(["-c", command])
+        .current_dir(dir)
+        .stdin(Stdio::null())
+        .stdout(log_file)
+        .stderr(err_file);
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut shell, 0);
+
+    let child = shell.spawn().map_err(|e| format!("Cannot start \"{command}\": {e}"))?;
+    Ok(Background { child })
 }
 
 #[derive(Debug, Serialize, TS)]
@@ -174,7 +223,7 @@ mod tests {
             })
         };
         let started = std::time::Instant::now();
-        let out = run_until_stopped("sh", &["-c", "sleep 5; echo done"], Path::new("."), &stop).unwrap();
+        let out = run_until_stopped("sh", &["-c", "sleep 5; echo done"], &[], Path::new("."), &stop).unwrap();
         stopper.join().unwrap();
         assert!(started.elapsed() < std::time::Duration::from_secs(2));
         assert_ne!(out.code, Some(0));
@@ -186,9 +235,32 @@ mod tests {
         let stop = StopSignal::default();
         stop.stop();
         let started = std::time::Instant::now();
-        let out = run_until_stopped("sleep", &["5"], Path::new("."), &stop).unwrap();
+        let out = run_until_stopped("sleep", &["5"], &[], Path::new("."), &stop).unwrap();
         assert!(started.elapsed() < std::time::Duration::from_secs(2));
         assert_ne!(out.code, Some(0));
+    }
+
+    #[test]
+    fn passa_le_variabili_al_programma() {
+        let env = [("SE_TEST_KEY".to_string(), "segreto".to_string())];
+        let out = run_until_stopped("sh", &["-c", "echo $SE_TEST_KEY"], &env, Path::new("."), &StopSignal::default()).unwrap();
+        assert_eq!(out.stdout.trim(), "segreto");
+    }
+
+    #[test]
+    fn il_programma_in_background_finisce_col_drop() {
+        let log = std::env::temp_dir().join("se-test-background.log");
+        let mut app = start_in_background("echo partito; sleep 30", Path::new("."), &log).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert_eq!(app.exited(), None);
+        let started = std::time::Instant::now();
+        drop(app);
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+        assert!(std::fs::read_to_string(&log).unwrap().contains("partito"));
+
+        let mut quick = start_in_background("exit 3", Path::new("."), &log).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert_eq!(quick.exited(), Some(Some(3)));
     }
 
     #[test]

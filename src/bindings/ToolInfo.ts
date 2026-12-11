@@ -3,4 +3,8 @@ import type { Need } from "./Need";
 import type { OutputFormat } from "./OutputFormat";
 import type { ToolKind } from "./ToolKind";
 
-export type ToolInfo = { id: string, name: string, kind: ToolKind, description: string, needs: Array<Need>, output: OutputFormat, source: string | null, };
+export type ToolInfo = { id: string, name: string, kind: ToolKind, description: string, needs: Array<Need>, output: OutputFormat, 
+/**
+ * Variables the tool needs, such as an API key, that Settings can hold
+ */
+env: Array<string>, source: string | null, };

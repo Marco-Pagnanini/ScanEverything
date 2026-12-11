@@ -12,7 +12,7 @@ fn mvn(project: &Path, args: &[&str], stop: &StopSignal) -> Result<(), String> {
         return Err(format!("No pom.xml in {}", project.display()));
     }
 
-    let out = run_until_stopped("mvn", args, project, stop)?;
+    let out = run_until_stopped("mvn", args, &[], project, stop)?;
 
     if out.code != Some(0) {
         return Err(format!(

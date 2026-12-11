@@ -81,13 +81,8 @@ function FindingRow({ finding: f, open, confirmed, dim, onToggle, onOpenUrl }: R
                         {(f.cve ?? f.cwe) && <span className="se-mono">{f.cve ?? f.cwe}</span>}
                         <span>{f.tool}</span>
                         {!f.security && <span>Quality</span>}
-                        {f.dynamic && (
-                            <Tag tone="dynamic" outline>
-                                Dynamic
-                            </Tag>
-                        )}
                         {confirmed && (
-                            <Tag tone="success" icon="check" title="A dynamic tool triggered it: same CWE, file and line">
+                            <Tag tone="success" icon="check" title="A dynamic tool or an AI agent triggered it: same CWE, file and line">
                                 Confirmed
                             </Tag>
                         )}
@@ -104,13 +99,15 @@ function FindingRow({ finding: f, open, confirmed, dim, onToggle, onOpenUrl }: R
                     <dl>
                         <dt>Where</dt>
                         <dd className="se-mono">{where?.full ?? "The tool gave no file or package"}</dd>
-                        {(confirmed || f.dynamic) && (
+                        {(confirmed || f.kind !== "static") && (
                             <>
                                 <dt>Proof</dt>
                                 <dd>
-                                    {f.dynamic
+                                    {f.kind === "dynamic"
                                         ? "Triggered while the program ran"
-                                        : "Confirmed: a dynamic tool triggered it at the same CWE, file and line"}
+                                        : f.kind === "agent"
+                                          ? "An AI agent exploited it on the running app"
+                                          : "Confirmed: a dynamic tool or an AI agent triggered it at the same CWE, file and line"}
                                 </dd>
                             </>
                         )}

@@ -1,4 +1,5 @@
 use crate::porting::finding::{Finding, Severity};
+use crate::porting::manifest::ToolKind;
 
 /// Findings of Jazzer in the JUnit reports that surefire writes (one or more files, one after the other).
 // shortcut: reads the reports by text search, not with an XML parser; switch to quick-xml if they get more complex
@@ -71,7 +72,7 @@ fn finding_of(trace: &str) -> Option<Finding> {
         cve: None,
         package: None,
         description: (!details.is_empty()).then(|| details.join("\n")),
-        dynamic: true,
+        kind: ToolKind::Dynamic,
     })
 }
 
@@ -133,7 +134,7 @@ mod tests {
         assert_eq!(f.title, "SQL Injection");
         assert_eq!(f.rule, "SqlInjection");
         assert_eq!(f.severity, Severity::High);
-        assert!(f.security && f.dynamic);
+        assert!(f.security && f.kind == ToolKind::Dynamic);
         assert_eq!(f.cwe.as_deref(), Some("CWE-89"));
         assert_eq!(f.file.as_deref(), Some("com/example/vulnapp/VulnerableService.java"));
         assert_eq!(f.line, Some(23));

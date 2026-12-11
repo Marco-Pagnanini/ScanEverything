@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::porting::manifest::ToolKind;
+
 // Deserialize -> take JSON
 // Serialize -> create JSON for React app
 
@@ -30,9 +32,9 @@ pub struct Finding {
     pub cve: Option<String>,
     pub package: Option<String>,
     pub description: Option<String>,
-    /// Found by running the program (a dynamic tool), not by reading it
+    /// The kind of tool that found it: static reads the code, dynamic and agent run it
     #[serde(default)]
-    pub dynamic: bool,
+    pub kind: ToolKind,
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { ScanReport } from "../bindings/ScanReport";
-import { Button, Card, EmptyState, Notice, Spinner } from "../components/base";
+import { Button, Card, EmptyState, Notice, Spinner, toneColor } from "../components/base";
 import { FindingFilters, FindingList, SeveritySummary } from "../components/composite";
 import {
     DEFAULT_FILTERS,
@@ -13,6 +13,7 @@ import {
     type Filters,
     type GroupBy,
 } from "../lib/findings";
+import { KINDS } from "../lib/tools";
 import "./pages.css";
 
 type Props = {
@@ -87,6 +88,8 @@ export function ReportPage({ report, running, onGoRun, onOpenUrl }: Props) {
     const counts = severityCounts(applyFilters(report.findings, filters, true));
     const quality = report.findings.filter((f) => !f.security).length;
     const onlyQuality = shown.length === 0 && filters.securityOnly && !isFiltered(filters);
+    const proven = confirmed(report.findings);
+    const parts = KINDS.map((k) => ({ ...k, items: shown.filter((f) => f.kind === k.kind) })).filter((p) => p.items.length > 0);
 
     return (
         <div className="se-page">
@@ -118,21 +121,11 @@ export function ReportPage({ report, running, onGoRun, onOpenUrl }: Props) {
                     filters={filters}
                     onChange={setFilters}
                     tools={toolsIn(report.findings)}
-                    origins={report.findings.some((f) => f.dynamic) && report.findings.some((f) => !f.dynamic)}
                     groupBy={groupBy}
                     onGroupBy={setGroupBy}
                     shown={shown.length}
                     total={report.findings.length}
                 />
-                {shown.length > 0 && (
-                    <FindingList
-                        groups={groupFindings(shown, groupBy)}
-                        grouped={groupBy !== "none"}
-                        confirmed={confirmed(report.findings)}
-                        dimQuality={!filters.securityOnly}
-                        onOpenUrl={onOpenUrl}
-                    />
-                )}
                 {shown.length === 0 && onlyQuality && (
                     <div className="se-report__empty">
                         No security findings. {quality === 1 ? "1 quality finding is" : `${quality} quality findings are`} hidden.
@@ -146,6 +139,28 @@ export function ReportPage({ report, running, onGoRun, onOpenUrl }: Props) {
                     </div>
                 )}
             </Card>
+
+            {parts.map((part) => (
+                <div
+                    key={part.kind}
+                    className={`se-part se-part--${part.kind}`}
+                    style={{ "--tone": toneColor(part.kind) } as CSSProperties}
+                >
+                    <Card
+                        title={part.part}
+                        subtitle={`${toolsIn(part.items).join(" · ")} · ${part.items.length} ${part.items.length === 1 ? "finding" : "findings"}`}
+                        flush
+                    >
+                        <FindingList
+                            groups={groupFindings(part.items, groupBy)}
+                            grouped={groupBy !== "none"}
+                            confirmed={proven}
+                            dimQuality={!filters.securityOnly}
+                            onOpenUrl={onOpenUrl}
+                        />
+                    </Card>
+                </div>
+            ))}
         </div>
     );
 }

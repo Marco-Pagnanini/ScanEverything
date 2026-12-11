@@ -9,12 +9,15 @@ use ts_rs::TS;
     Manifest of a tool
 */
 
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, TS)]
+#[derive(Debug, Default, Serialize, Deserialize, Clone, Copy, PartialEq, TS)]
 #[ts(export)]
 #[serde(rename_all = "lowercase")]
 pub enum ToolKind {
+    #[default]
     Static,
     Dynamic,
+    /// An AI agent that attacks the app like a pentester
+    Agent,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, TS)]
@@ -23,6 +26,8 @@ pub enum ToolKind {
 pub enum Need {
     Classes,
     Dependencies,
+    /// The project running and answering at {url}
+    App,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, TS)]
@@ -32,6 +37,7 @@ pub enum OutputFormat {
     Sarif,
     JacocoXml,
     Jazzer,
+    Strix,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -84,6 +90,8 @@ pub fn builtin_manifests() -> Vec<ToolManifest> {
         include_str!("../../manifests/dependency-check.toml"),
         include_str!("../../manifests/jacoco.toml"),
         include_str!("../../manifests/jazzer.toml"),
+        include_str!("../../manifests/zap.toml"),
+        include_str!("../../manifests/strix.toml"),
     ]
     .iter()
     .map(|text| parse_manifest(text).expect("built-in manifest is valid"))
@@ -177,12 +185,14 @@ pub fn expand_all(templates: &[String], vars: &HashMap<String, String>) -> Resul
 }
 
 fn lookup(key: &str, vars: &HashMap<String, String>) -> Result<String, String> {
+    // A variable saved in Settings wins over the one in the environment
+    if let Some(value) = vars.get(key) {
+        return Ok(value.clone());
+    }
     if let Some(name) = key.strip_prefix("env:") {
         return std::env::var(name).map_err(|_| format!("Environment variable {name} is not set"));
     }
-    vars.get(key)
-        .cloned()
-        .ok_or_else(|| format!("Unknown placeholder {{{key}}}"))
+    Err(format!("Unknown placeholder {{{key}}}"))
 }
 
 /*
@@ -191,7 +201,7 @@ fn lookup(key: &str, vars: &HashMap<String, String>) -> Result<String, String> {
 
 pub const TEMPLATE: &str = include_str!("../../manifests/template.toml");
 
-const RUN_PLACEHOLDERS: [&str; 6] = ["home", "out", "name", "project", "classes", "dependencies"];
+const RUN_PLACEHOLDERS: [&str; 7] = ["home", "out", "name", "project", "classes", "dependencies", "url"];
 const CHECK_PLACEHOLDERS: [&str; 1] = ["home"];
 
 pub fn validate_manifest(text: &str, others: &[ToolManifest]) -> Result<(ToolManifest, Vec<String>), String> {
@@ -280,6 +290,7 @@ fn check_needs(manifest: &ToolManifest) -> Result<(), String> {
             let need = match name {
                 "classes" => Need::Classes,
                 "dependencies" => Need::Dependencies,
+                "url" => Need::App,
                 _ => continue,
             };
             if !manifest.run.needs.contains(&need) {
@@ -333,6 +344,22 @@ mod tests {
         assert_eq!(m.output.format, OutputFormat::Jazzer);
     }
 
+    #[test]
+    fn manifest_di_zap_e_strix_validi() {
+        let (zap, _) = validate_manifest(include_str!("../../manifests/zap.toml"), &[]).unwrap();
+        assert_eq!((zap.kind, zap.run.needs.as_slice()), (ToolKind::Dynamic, [Need::App].as_slice()));
+        let (strix, _) = validate_manifest(include_str!("../../manifests/strix.toml"), &[]).unwrap();
+        assert_eq!((strix.kind, strix.output.format), (ToolKind::Agent, OutputFormat::Strix));
+        assert_eq!(strix.check.env, ["STRIX_LLM", "LLM_API_KEY"]);
+    }
+
+    #[test]
+    fn url_senza_app_rifiutato() {
+        let text = TEMPLATE.replace("{project}", "{url}");
+        let err = validate_manifest(&text, &[]).unwrap_err();
+        assert!(err.contains("run.needs"), "{err}");
+    }
+
     fn vars() -> HashMap<String, String> {
         HashMap::from([
             ("home".to_string(), "/Users/marco".to_string()),
@@ -372,13 +399,13 @@ mod tests {
     #[test]
     fn manifest_inclusi() {
         let ids: Vec<String> = builtin_manifests().into_iter().map(|m| m.id).collect();
-        assert_eq!(ids, ["spotbugs", "dependency-check", "jacoco", "jazzer"]);
+        assert_eq!(ids, ["spotbugs", "dependency-check", "jacoco", "jazzer", "zap", "strix"]);
     }
 
         #[test]
     fn cartella_utente_mancante() {
         let loaded = load_user_manifests(Path::new("/cartella/che/non/esiste"));
-        assert_eq!(loaded.manifests.len(), 4);
+        assert_eq!(loaded.manifests.len(), 6);
         assert!(loaded.errors.is_empty());
     }
 
@@ -397,7 +424,7 @@ mod tests {
 
         let loaded = load_user_manifests(&dir);
         let ids: Vec<&str> = loaded.manifests.iter().map(|m| m.id.as_str()).collect();
-        assert_eq!(ids, ["spotbugs", "dependency-check", "jacoco", "jazzer", "semgrep"]);
+        assert_eq!(ids, ["spotbugs", "dependency-check", "jacoco", "jazzer", "zap", "strix", "semgrep"]);
         assert_eq!(loaded.manifests[0].name, "SpotBugs custom");
         assert!(loaded.manifests[0].source.is_some());
         assert!(loaded.manifests[1].source.is_none());

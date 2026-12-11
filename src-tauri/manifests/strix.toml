@@ -1,0 +1,28 @@
+id = "strix"
+name = "Strix"
+kind = "agent"
+description = "An AI agent pentests the running app and its sources, and reports only what it proved. Needs Docker running and an LLM key in Settings."
+
+[check]
+program = "strix"
+args = ["--version"]
+env = ["STRIX_LLM", "LLM_API_KEY"]
+
+# Strix may edit the folders it is given, so it gets a copy of the sources.
+# Quick mode and a 5 USD budget keep the run short. Strix writes vulnerabilities.json only when it finds something.
+[run]
+program = "sh"
+args = ["-c", '''
+rm -rf strix_runs strix-src && mkdir strix-src
+cp -R "{project}/src" "{project}/pom.xml" strix-src/ 2>/dev/null
+STRIX_TELEMETRY=0 strix -n --target "{url}" --target "$PWD/strix-src" --scope-mode full --scan-mode quick --max-budget 5
+run=$(ls -d strix_runs/*/ 2>/dev/null | head -n 1)
+if [ -f "$run/vulnerabilities.json" ]; then cp "$run/vulnerabilities.json" strix.json
+elif [ -f "$run/run.json" ]; then echo '[]' > strix.json
+fi
+''']
+needs = ["app"]
+
+[output]
+file = "strix.json"
+format = "strix"

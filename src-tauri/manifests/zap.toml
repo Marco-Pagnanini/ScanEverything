@@ -1,0 +1,49 @@
+id = "zap"
+name = "ZAP"
+kind = "dynamic"
+description = "Crawls the running app and attacks every page it finds (OWASP ZAP)."
+
+[check]
+program = "/Applications/ZAP.app/Contents/Java/zap.sh"
+args = ["-version"]
+
+# ZAP runs an automation plan written next to its report: spider, passive and active scan, SARIF report.
+# Its own home folder, so it does not clash with a ZAP window already open.
+[run]
+program = "sh"
+args = ["-c", '''
+mkdir -p zap && cat > zap/plan.yaml <<'PLAN'
+env:
+  contexts:
+    - name: app
+      urls:
+        - "{url}"
+  parameters:
+    failOnError: false
+    progressToStdout: true
+jobs:
+  - type: spider
+    parameters:
+      maxDuration: 3
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 3
+  - type: activeScan
+    parameters:
+      maxScanDurationInMins: 10
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 3
+  - type: report
+    parameters:
+      template: sarif-json
+      reportDir: "{out}"
+      reportFile: zap.sarif.json
+PLAN
+exec /Applications/ZAP.app/Contents/Java/zap.sh -cmd -silent -dir "$PWD/zap/home" -autorun "$PWD/zap/plan.yaml"
+''']
+needs = ["app"]
+
+[output]
+file = "zap.sarif.json"
+format = "sarif"

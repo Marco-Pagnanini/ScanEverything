@@ -14,6 +14,8 @@ const TOOL_ICONS: Record<string, IconName> = {
     spotbugs: "bug",
     "dependency-check": "package",
     semgrep: "search",
+    zap: "shield",
+    strix: "alert",
 };
 
 export const toolIcon = (id: string): IconName => TOOL_ICONS[id] ?? "terminal";
@@ -42,11 +44,11 @@ export function PipelineGraph({ tools, selected, statusOf, onToggle, disabled }:
                     <div key={step.name} className="se-graph__linked">
                         <span className="se-graph__link" aria-hidden="true" />
                         <PipelineNode
-                            icon="build"
+                            icon={step.need === "app" ? "play" : "build"}
                             name={step.name}
                             tone="support"
-                            kindLabel="Support step · Maven"
-                            ins="project sources"
+                            kindLabel={`Support step · ${step.by}`}
+                            ins={step.ins}
                             outs={step.makes}
                             status={statusOf({ type: "support", step })}
                         />

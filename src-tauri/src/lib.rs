@@ -10,6 +10,8 @@ use tauri::ipc::Channel;
 use porting::pipeline::{self, ScanEvent, ScanReport, ToolCatalog};
 use porting::process::{StopSignal, ToolCheck};
 use porting::manifest::TEMPLATE;
+use porting::settings::{Settings, load_settings, save_settings as write_settings, settings_path};
+use porting::tools::app::AppTarget;
 
 #[tauri::command]
 fn load_findings(path: String) -> Result<Vec<Finding>, String> {
@@ -42,13 +44,14 @@ async fn check_tools() -> Vec<ToolCheck> {
 async fn scan_project(
     input: String,
     tools: Vec<String>,
+    app: Option<AppTarget>,
     on_event: Channel<ScanEvent>,
     stop: State<'_, StopSignal>,
 ) -> Result<ScanReport, String> {
     let stop = stop.inner().clone();
     stop.reset();
     tauri::async_runtime::spawn_blocking(move || {
-        pipeline::scan(Path::new(&input), &tools, &stop, &|event| {
+        pipeline::scan(Path::new(&input), &tools, app.as_ref(), &stop, &|event| {
             let _ = on_event.send(event);
         })
     })
@@ -76,6 +79,16 @@ fn save_tool(text: String) -> Result<String, String> {
     pipeline::save_tool(&text)
 }
 
+#[tauri::command]
+fn get_settings() -> Settings {
+    load_settings(&settings_path())
+}
+
+#[tauri::command]
+fn save_settings(settings: Settings) -> Result<(), String> {
+    write_settings(&settings_path(), settings)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -90,7 +103,9 @@ pub fn run() {
             cancel_scan,
             manifest_template,
             validate_tool,
-            save_tool
+            save_tool,
+            get_settings,
+            save_settings
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -6,11 +6,18 @@ use crate::porting::manifest::{OutputFormat, ToolKind, ToolManifest, expand, exp
 use crate::porting::parsers::jacoco::parse_jacoco_coverage;
 use crate::porting::parsers::jazzer::parse_jazzer_findings;
 use crate::porting::parsers::sarif::parse_sarif_to_finding;
+use crate::porting::parsers::strix::parse_strix_findings;
 use crate::porting::process::{StopSignal, ToolCheck, check_tool, last_lines, run_until_stopped};
+use crate::porting::settings::{load_settings, settings_path};
 
+/// {home}, and every variable saved in Settings as {env:NAME}.
 pub fn base_vars() -> HashMap<String, String> {
     let home = std::env::var("HOME").unwrap_or_default();
-    HashMap::from([("home".to_string(), home)])
+    let mut vars = HashMap::from([("home".to_string(), home)]);
+    for (name, value) in load_settings(&settings_path()).env {
+        vars.insert(format!("env:{name}"), value);
+    }
+    vars
 }
 
 pub fn check(manifest: &ToolManifest, vars: &HashMap<String, String>) -> Vec<ToolCheck> {
@@ -19,11 +26,12 @@ pub fn check(manifest: &ToolManifest, vars: &HashMap<String, String>) -> Vec<Too
     let mut checks = vec![check_tool(id, &manifest.name, &manifest.check.program, &args)];
 
     for name in &manifest.check.env {
-        let ok = std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
-        let detail = if ok {
-            format!("{name} is set")
-        } else {
-            format!("{name} is not set")
+        let saved = vars.contains_key(&format!("env:{name}"));
+        let ok = saved || std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
+        let detail = match (saved, ok) {
+            (true, _) => format!("{name} is set in Settings"),
+            (false, true) => format!("{name} is set"),
+            (false, false) => format!("{name} is not set: add it in Settings"),
         };
         checks.push(ToolCheck::new(id, name, ok, detail));
     }
@@ -65,7 +73,14 @@ pub fn analyze(
 
     let args = expand_all(&manifest.run.args, vars)?;
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let out = run_until_stopped(&manifest.run.program, &args, out_dir, stop)?;
+    // The tool gets only the saved variables it declares, an API key reaches no other tool
+    let env: Vec<(String, String)> = manifest
+        .check
+        .env
+        .iter()
+        .filter_map(|name| vars.get(&format!("env:{name}")).map(|value| (name.clone(), value.clone())))
+        .collect();
+    let out = run_until_stopped(&manifest.run.program, &args, &env, out_dir, stop)?;
 
     let text = read_output(&output).map_err(|_| {
         format!(
@@ -79,11 +94,16 @@ pub fn analyze(
 
     let mut analysis = match manifest.output.format {
         OutputFormat::Sarif => Analysis { findings: parse_sarif_to_finding(&text)?, metric: None },
+        OutputFormat::Strix => Analysis { findings: parse_strix_findings(&text)?, metric: None },
         OutputFormat::JacocoXml => Analysis { findings: Vec::new(), metric: Some(parse_jacoco_coverage(&text)?) },
         OutputFormat::Jazzer => Analysis { findings: parse_jazzer_findings(&text)?, metric: None },
     };
     for finding in &mut analysis.findings {
-        finding.dynamic = manifest.kind == ToolKind::Dynamic;
+        finding.kind = manifest.kind;
+        // What a tool proves on the running app is a security problem, even when its SARIF has no SECURITY tag (ZAP)
+        if manifest.kind != ToolKind::Static && manifest.output.format == OutputFormat::Sarif {
+            finding.security = true;
+        }
     }
     Ok(analysis)
 }
@@ -190,7 +210,7 @@ format = "jazzer"
         let manifest = parse_manifest(REPORTS).unwrap();
         let analysis = analyze(&manifest, &vars, &out, &StopSignal::default()).unwrap();
         assert_eq!(analysis.findings.len(), 1);
-        assert!(analysis.findings[0].dynamic);
+        assert_eq!(analysis.findings[0].kind, ToolKind::Dynamic);
     }
 
     const FAKE: &str = r#"

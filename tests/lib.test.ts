@@ -16,7 +16,7 @@ const finding = (over: object) => ({
     cve: null,
     package: null,
     description: null,
-    dynamic: false,
+    kind: "static",
     ...over,
 });
 
@@ -38,6 +38,7 @@ const tools = [
     { id: "spotbugs", name: "SpotBugs", kind: "static", description: "", needs: ["classes"], source: null },
     { id: "dependency-check", name: "Dependency-Check", kind: "static", description: "", needs: ["dependencies"], source: null },
     { id: "semgrep", name: "Semgrep", kind: "static", description: "", needs: [], source: "/tools/semgrep.toml" },
+    { id: "zap", name: "ZAP", kind: "dynamic", description: "", needs: ["app"], source: null },
 ] as never[];
 
 const checks = [
@@ -58,20 +59,16 @@ test("severity, tool and search filters combine", () => {
     assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severity: "low" }, true).length, 4);
 });
 
-test("static and dynamic filters split by origin", () => {
-    const all = [...findings, finding({ tool: "Jazzer", dynamic: true })] as never[];
-    assert.equal(applyFilters(all, { ...DEFAULT_FILTERS, origin: "dynamic" }).length, 1);
-    assert.equal(applyFilters(all, { ...DEFAULT_FILTERS, origin: "static" }).length, 4);
-});
-
 test("a dynamic finding confirms static ones with the same CWE, file and line", () => {
-    const jazzer = finding({ tool: "Jazzer", dynamic: true, cwe: "CWE-89", file: "com/example/Service.java", line: 23 });
+    const jazzer = finding({ tool: "Jazzer", kind: "dynamic", cwe: "CWE-89", file: "com/example/Service.java", line: 23 });
     const all = [...findings, jazzer] as never[];
     const sure = confirmed(all);
     assert.deepEqual([...sure], [findings[0], findings[1]]);
     assert.equal(confirmed(findings).size, 0);
     const elsewhere = finding({ cwe: "CWE-89", file: "com/example/OtherService.java", line: 23 });
     assert.equal(confirmed([elsewhere, jazzer] as never[]).size, 0);
+    const strix = finding({ tool: "Strix", kind: "agent", cwe: "CWE-89", file: "src/main/java/com/example/Service.java", line: 23 });
+    assert.deepEqual([...confirmed([findings[0], strix] as never[])], [findings[0]]);
 });
 
 test("counts follow the findings they are given", () => {
@@ -87,6 +84,7 @@ test("groups put the worst severity first, then the larger group", () => {
 test("location is short in the row and full in the detail", () => {
     assert.deepEqual(whereOf(findings[0]), { short: "Service.java:23", full: "com/example/Service.java:23" });
     assert.equal(whereOf(findings[4])?.short, "log4j-core@2.14.1");
+    assert.equal(whereOf(finding({ file: "http://localhost:8099/" }) as never)?.short, "localhost:8099");
     assert.equal(whereOf(finding({}) as never), null);
 });
 
@@ -99,11 +97,21 @@ test("readiness needs every check of a tool to pass", () => {
 
 test("the run button explains why it is disabled", () => {
     const all = ["spotbugs", "dependency-check", "semgrep"];
-    assert.equal(runBlocker({ input: null, selected: all, tools, checks }), "Choose a project first");
-    assert.equal(runBlocker({ input: "/p", selected: [], tools, checks }), "Turn on at least one tool");
-    assert.equal(runBlocker({ input: "/p", selected: all, tools, checks: null }), "Checking the tools…");
-    assert.equal(runBlocker({ input: "/p", selected: all, tools, checks }), "Dependency-Check is not ready");
-    assert.equal(runBlocker({ input: "/p", selected: ["spotbugs", "semgrep"], tools, checks }), null);
+    const app = { url: "", start: "" };
+    assert.equal(runBlocker({ input: null, selected: all, tools, checks, app }), "Choose a project first");
+    assert.equal(runBlocker({ input: "/p", selected: [], tools, checks, app }), "Turn on at least one tool");
+    assert.equal(runBlocker({ input: "/p", selected: all, tools, checks: null, app }), "Checking the tools…");
+    assert.equal(runBlocker({ input: "/p", selected: all, tools, checks, app }), "Dependency-Check is not ready");
+    assert.equal(runBlocker({ input: "/p", selected: ["spotbugs", "semgrep"], tools, checks, app }), null);
+});
+
+test("tools that attack the app wait for its URL", () => {
+    const ready = [...checks, { tool: "zap", name: "ZAP", ok: true, detail: "2.17.0" }];
+    const run = (url: string) => runBlocker({ input: "/p", selected: ["spotbugs", "zap"], tools, checks: ready, app: { url, start: "" } });
+    assert.equal(run(""), "Add the app URL in Pipeline");
+    assert.equal(run("localhost:8099"), "Add the app URL in Pipeline");
+    assert.equal(run("http://localhost:8099"), null);
+    assert.deepEqual(supportSteps(tools, ["zap"]).map((s) => s.name), ["Start app"]);
 });
 
 test("support steps follow what the chosen tools need", () => {

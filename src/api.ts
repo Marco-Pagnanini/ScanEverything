@@ -1,20 +1,24 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import type { AppTarget } from "./bindings/AppTarget";
 import type { ScanEvent } from "./bindings/ScanEvent";
 import type { ScanReport } from "./bindings/ScanReport";
 import type { ToolCatalog } from "./bindings/ToolCatalog";
+import type { Settings } from "./bindings/Settings";
 import type { ToolCheck } from "./bindings/ToolCheck";
 
 /* Commands */
 export const listTools = () => invoke<ToolCatalog>("list_tools");
 export const checkTools = () => invoke<ToolCheck[]>("check_tools");
-export const scanProject = (input: string, tools: string[], onEvent: (event: ScanEvent) => void) =>
-    invoke<ScanReport>("scan_project", { input, tools, onEvent: new Channel<ScanEvent>(onEvent) });
+export const scanProject = (input: string, tools: string[], app: AppTarget | null, onEvent: (event: ScanEvent) => void) =>
+    invoke<ScanReport>("scan_project", { input, tools, app, onEvent: new Channel<ScanEvent>(onEvent) });
 export const cancelScan = () => invoke<void>("cancel_scan");
 export const manifestTemplate = () => invoke<string>("manifest_template");
 export const validateTool = (text: string) => invoke<string[]>("validate_tool", { text });
 export const saveTool = (text: string) => invoke<string>("save_tool", { text });
+export const getSettings = () => invoke<Settings>("get_settings");
+export const saveSettings = (settings: Settings) => invoke<void>("save_settings", { settings });
 
 /* Links */
 export const openExternal = (url: string) => {
