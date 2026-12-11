@@ -23,6 +23,7 @@ export const NEED_LABEL: Record<Need, string> = {
 export const OUTPUT_LABEL: Record<OutputFormat, string> = {
     sarif: "findings · SARIF",
     "jacoco-xml": "line coverage",
+    jazzer: "findings · JUnit reports",
 };
 
 const SUPPORT_STEPS: SupportStep[] = [

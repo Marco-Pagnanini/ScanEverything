@@ -31,6 +31,7 @@ pub enum Need {
 pub enum OutputFormat {
     Sarif,
     JacocoXml,
+    Jazzer,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -82,6 +83,7 @@ pub fn builtin_manifests() -> Vec<ToolManifest> {
         include_str!("../../manifests/spotbugs.toml"),
         include_str!("../../manifests/dependency-check.toml"),
         include_str!("../../manifests/jacoco.toml"),
+        include_str!("../../manifests/jazzer.toml"),
     ]
     .iter()
     .map(|text| parse_manifest(text).expect("built-in manifest is valid"))
@@ -323,6 +325,14 @@ mod tests {
         assert_eq!(m.output.format, OutputFormat::JacocoXml);
     }
 
+    #[test]
+    fn manifest_di_jazzer_valido() {
+        let text = include_str!("../../manifests/jazzer.toml");
+        let (m, _) = validate_manifest(text, &[]).unwrap();
+        assert_eq!(m.kind, ToolKind::Dynamic);
+        assert_eq!(m.output.format, OutputFormat::Jazzer);
+    }
+
     fn vars() -> HashMap<String, String> {
         HashMap::from([
             ("home".to_string(), "/Users/marco".to_string()),
@@ -362,13 +372,13 @@ mod tests {
     #[test]
     fn manifest_inclusi() {
         let ids: Vec<String> = builtin_manifests().into_iter().map(|m| m.id).collect();
-        assert_eq!(ids, ["spotbugs", "dependency-check", "jacoco"]);
+        assert_eq!(ids, ["spotbugs", "dependency-check", "jacoco", "jazzer"]);
     }
 
         #[test]
     fn cartella_utente_mancante() {
         let loaded = load_user_manifests(Path::new("/cartella/che/non/esiste"));
-        assert_eq!(loaded.manifests.len(), 3);
+        assert_eq!(loaded.manifests.len(), 4);
         assert!(loaded.errors.is_empty());
     }
 
@@ -387,7 +397,7 @@ mod tests {
 
         let loaded = load_user_manifests(&dir);
         let ids: Vec<&str> = loaded.manifests.iter().map(|m| m.id.as_str()).collect();
-        assert_eq!(ids, ["spotbugs", "dependency-check", "jacoco", "semgrep"]);
+        assert_eq!(ids, ["spotbugs", "dependency-check", "jacoco", "jazzer", "semgrep"]);
         assert_eq!(loaded.manifests[0].name, "SpotBugs custom");
         assert!(loaded.manifests[0].source.is_some());
         assert!(loaded.manifests[1].source.is_none());

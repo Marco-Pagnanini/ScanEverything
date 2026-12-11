@@ -1,9 +1,10 @@
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::porting::finding::Finding;
-use crate::porting::manifest::{OutputFormat, ToolManifest, expand, expand_all};
+use crate::porting::manifest::{OutputFormat, ToolKind, ToolManifest, expand, expand_all};
 use crate::porting::parsers::jacoco::parse_jacoco_coverage;
+use crate::porting::parsers::jazzer::parse_jazzer_findings;
 use crate::porting::parsers::sarif::parse_sarif_to_finding;
 use crate::porting::process::{StopSignal, ToolCheck, check_tool, last_lines, run_until_stopped};
 
@@ -55,13 +56,18 @@ pub fn analyze(
     std::fs::create_dir_all(out_dir)
         .map_err(|e| format!("Cannot create {}: {e}", out_dir.display()))?;
     let output = out_dir.join(&manifest.output.file);
-    let _ = std::fs::remove_file(&output);
+    // An old result must not pass for a new one
+    let _ = if output.is_dir() {
+        std::fs::remove_dir_all(&output)
+    } else {
+        std::fs::remove_file(&output)
+    };
 
     let args = expand_all(&manifest.run.args, vars)?;
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let out = run_until_stopped(&manifest.run.program, &args, out_dir, stop)?;
 
-    let text = std::fs::read_to_string(&output).map_err(|_| {
+    let text = read_output(&output).map_err(|_| {
         format!(
             "{} did not write {} (exit code {:?}):\n{}",
             manifest.name,
@@ -71,10 +77,36 @@ pub fn analyze(
         )
     })?;
 
-    match manifest.output.format {
-        OutputFormat::Sarif => Ok(Analysis { findings: parse_sarif_to_finding(&text)?, metric: None }),
-        OutputFormat::JacocoXml => Ok(Analysis { findings: Vec::new(), metric: Some(parse_jacoco_coverage(&text)?) }),
+    let mut analysis = match manifest.output.format {
+        OutputFormat::Sarif => Analysis { findings: parse_sarif_to_finding(&text)?, metric: None },
+        OutputFormat::JacocoXml => Analysis { findings: Vec::new(), metric: Some(parse_jacoco_coverage(&text)?) },
+        OutputFormat::Jazzer => Analysis { findings: parse_jazzer_findings(&text)?, metric: None },
+    };
+    for finding in &mut analysis.findings {
+        finding.dynamic = manifest.kind == ToolKind::Dynamic;
     }
+    Ok(analysis)
+}
+
+/// The output file, or every .xml report in the output folder, one after the other.
+fn read_output(path: &Path) -> std::io::Result<String> {
+    if !path.is_dir() {
+        return std::fs::read_to_string(path);
+    }
+    let mut reports: Vec<PathBuf> = std::fs::read_dir(path)?
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|report| report.extension().is_some_and(|e| e == "xml"))
+        .collect();
+    if reports.is_empty() {
+        return Err(std::io::ErrorKind::NotFound.into());
+    }
+    reports.sort();
+
+    let mut text = String::new();
+    for report in reports {
+        text.push_str(&std::fs::read_to_string(report)?);
+    }
+    Ok(text)
 }
 
 /*
@@ -127,6 +159,38 @@ format = "sarif"
         let manifest = parse_manifest(&text).unwrap();
         let err = analyze(&manifest, &test_vars(&out), &out, &StopSignal::default()).unwrap_err();
         assert!(err.contains("did not write"), "{err}");
+    }
+
+    const REPORTS: &str = r#"
+id = "reports"
+name = "Reports"
+kind = "dynamic"
+
+[check]
+program = "sh"
+
+[run]
+program = "sh"
+args = ["-c", "mkdir -p {out}/reports && cp {fixture} {out}/reports/TEST-new.xml"]
+
+[output]
+file = "reports"
+format = "jazzer"
+"#;
+
+    #[test]
+    fn legge_solo_i_report_nuovi_della_cartella() {
+        let out = std::env::temp_dir().join("se-test-generic-folder");
+        let fixture = format!("{}/fixtures/jazzer_vulnapp.xml", env!("CARGO_MANIFEST_DIR"));
+        std::fs::create_dir_all(out.join("reports")).unwrap();
+        std::fs::copy(&fixture, out.join("reports/TEST-old.xml")).unwrap();
+
+        let mut vars = test_vars(&out);
+        vars.insert("fixture".to_string(), fixture);
+        let manifest = parse_manifest(REPORTS).unwrap();
+        let analysis = analyze(&manifest, &vars, &out, &StopSignal::default()).unwrap();
+        assert_eq!(analysis.findings.len(), 1);
+        assert!(analysis.findings[0].dynamic);
     }
 
     const FAKE: &str = r#"

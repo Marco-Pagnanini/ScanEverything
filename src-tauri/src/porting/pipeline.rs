@@ -427,4 +427,14 @@ mod tests {
         assert_eq!(step.status, StepStatus::Ok, "{:?}", step.detail);
         assert_eq!(step.metric.as_deref(), Some("88% lines"));
     }
+
+    #[test]
+    #[ignore = "runs Maven and fuzzes samples/vulnapp"]
+    fn jazzer_fa_scattare_la_sql_injection() {
+        let vulnapp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../samples/vulnapp");
+        let report = scan_quietly(&vulnapp, &["jazzer".to_string()]);
+        assert_eq!(report.steps[0].status, StepStatus::Ok, "{:?}", report.steps[0].detail);
+        let f = &report.findings[0];
+        assert_eq!((f.title.as_str(), f.line, f.dynamic), ("SQL Injection", Some(23), true));
+    }
 }

@@ -30,6 +30,9 @@ pub struct Finding {
     pub cve: Option<String>,
     pub package: Option<String>,
     pub description: Option<String>,
+    /// Found by running the program (a dynamic tool), not by reading it
+    #[serde(default)]
+    pub dynamic: bool,
 }
 
 #[cfg(test)]

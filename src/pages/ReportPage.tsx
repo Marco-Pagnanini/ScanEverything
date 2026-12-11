@@ -5,6 +5,7 @@ import { FindingFilters, FindingList, SeveritySummary } from "../components/comp
 import {
     DEFAULT_FILTERS,
     applyFilters,
+    confirmed,
     groupFindings,
     isFiltered,
     severityCounts,
@@ -117,6 +118,7 @@ export function ReportPage({ report, running, onGoRun, onOpenUrl }: Props) {
                     filters={filters}
                     onChange={setFilters}
                     tools={toolsIn(report.findings)}
+                    origins={report.findings.some((f) => f.dynamic) && report.findings.some((f) => !f.dynamic)}
                     groupBy={groupBy}
                     onGroupBy={setGroupBy}
                     shown={shown.length}
@@ -126,6 +128,7 @@ export function ReportPage({ report, running, onGoRun, onOpenUrl }: Props) {
                     <FindingList
                         groups={groupFindings(shown, groupBy)}
                         grouped={groupBy !== "none"}
+                        confirmed={confirmed(report.findings)}
                         dimQuality={!filters.securityOnly}
                         onOpenUrl={onOpenUrl}
                     />

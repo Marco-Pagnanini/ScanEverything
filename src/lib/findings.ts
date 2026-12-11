@@ -5,8 +5,11 @@ export const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
 
 export type GroupBy = "none" | "file" | "cwe" | "tool";
 
+export type Origin = "all" | "static" | "dynamic";
+
 export type Filters = {
     securityOnly: boolean;
+    origin: Origin;
     severity: Severity | null;
     tools: string[];
     query: string;
@@ -14,7 +17,7 @@ export type Filters = {
 
 export type FindingGroup = { key: string; label: string; items: Finding[] };
 
-export const DEFAULT_FILTERS: Filters = { securityOnly: true, severity: null, tools: [], query: "" };
+export const DEFAULT_FILTERS: Filters = { securityOnly: true, origin: "all", severity: null, tools: [], query: "" };
 
 /* Filters */
 function matchesQuery(f: Finding, query: string): boolean {
@@ -27,6 +30,7 @@ export function applyFilters(findings: Finding[], filters: Filters, ignoreSeveri
     return findings.filter(
         (f) =>
             (!filters.securityOnly || f.security) &&
+            (filters.origin === "all" || f.dynamic === (filters.origin === "dynamic")) &&
             (ignoreSeverity || filters.severity === null || f.severity === filters.severity) &&
             (filters.tools.length === 0 || filters.tools.includes(f.tool)) &&
             matchesQuery(f, filters.query),
@@ -34,7 +38,21 @@ export function applyFilters(findings: Finding[], filters: Filters, ignoreSeveri
 }
 
 export function isFiltered(filters: Filters): boolean {
-    return filters.severity !== null || filters.tools.length > 0 || filters.query.trim() !== "";
+    return filters.origin !== "all" || filters.severity !== null || filters.tools.length > 0 || filters.query.trim() !== "";
+}
+
+/* Confirmation: a dynamic tool triggered what a static tool reported, same CWE, file and line */
+function sameFile(a: string, b: string): boolean {
+    return a === b || a.endsWith(`/${b}`) || b.endsWith(`/${a}`);
+}
+
+function sameProblem(a: Finding, b: Finding): boolean {
+    return a.cwe !== null && a.cwe === b.cwe && a.line !== null && a.line === b.line && !!a.file && !!b.file && sameFile(a.file, b.file);
+}
+
+export function confirmed(findings: Finding[]): Set<Finding> {
+    const dynamic = findings.filter((f) => f.dynamic);
+    return new Set(findings.filter((f) => !f.dynamic && dynamic.some((d) => sameProblem(f, d))));
 }
 
 /* Counts */

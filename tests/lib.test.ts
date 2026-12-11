@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_FILTERS, applyFilters, groupFindings, severityCounts, whereOf } from "../src/lib/findings.ts";
+import { DEFAULT_FILTERS, applyFilters, confirmed, groupFindings, severityCounts, whereOf } from "../src/lib/findings.ts";
 import { applyEvent, clock } from "../src/lib/progress.ts";
 import { readiness, runBlocker, shortPath, supportSteps } from "../src/lib/tools.ts";
 
@@ -16,6 +16,7 @@ const finding = (over: object) => ({
     cve: null,
     package: null,
     description: null,
+    dynamic: false,
     ...over,
 });
 
@@ -55,6 +56,22 @@ test("severity, tool and search filters combine", () => {
     assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severity: "high", tools: ["semgrep oss"] }).length, 1);
     assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, query: "cve-2021" }).length, 1);
     assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severity: "low" }, true).length, 4);
+});
+
+test("static and dynamic filters split by origin", () => {
+    const all = [...findings, finding({ tool: "Jazzer", dynamic: true })] as never[];
+    assert.equal(applyFilters(all, { ...DEFAULT_FILTERS, origin: "dynamic" }).length, 1);
+    assert.equal(applyFilters(all, { ...DEFAULT_FILTERS, origin: "static" }).length, 4);
+});
+
+test("a dynamic finding confirms static ones with the same CWE, file and line", () => {
+    const jazzer = finding({ tool: "Jazzer", dynamic: true, cwe: "CWE-89", file: "com/example/Service.java", line: 23 });
+    const all = [...findings, jazzer] as never[];
+    const sure = confirmed(all);
+    assert.deepEqual([...sure], [findings[0], findings[1]]);
+    assert.equal(confirmed(findings).size, 0);
+    const elsewhere = finding({ cwe: "CWE-89", file: "com/example/OtherService.java", line: 23 });
+    assert.equal(confirmed([elsewhere, jazzer] as never[]).size, 0);
 });
 
 test("counts follow the findings they are given", () => {

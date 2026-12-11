@@ -1,0 +1,27 @@
+id = "jazzer"
+name = "Jazzer"
+kind = "dynamic"
+description = "Fuzzes the project's @FuzzTest methods and reports the vulnerabilities that really trigger."
+
+[check]
+program = "mvn"
+args = ["-version"]
+
+# JAZZER_FUZZ turns the first @FuzzTest from a single run into a fuzzing run
+[run]
+program = "env"
+args = [
+    "JAZZER_FUZZ=1",
+    "mvn",
+    "-B",
+    "-q",
+    "-f",
+    "{project}/pom.xml",
+    "test",
+    "-Dmaven.test.failure.ignore=true",
+]
+
+# A folder, relative to {out} (the project's target folder): every JUnit report surefire writes
+[output]
+file = "surefire-reports"
+format = "jazzer"

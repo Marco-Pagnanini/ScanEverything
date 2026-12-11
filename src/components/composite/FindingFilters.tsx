@@ -1,5 +1,5 @@
 import { Segmented, Switch, TextInput, cx } from "../base";
-import type { Filters, GroupBy } from "../../lib/findings";
+import type { Filters, GroupBy, Origin } from "../../lib/findings";
 import "./FindingFilters.css";
 
 const GROUPS: { value: GroupBy; label: string }[] = [
@@ -9,17 +9,24 @@ const GROUPS: { value: GroupBy; label: string }[] = [
     { value: "tool", label: "Tool" },
 ];
 
+const ORIGINS: { value: Origin; label: string }[] = [
+    { value: "all", label: "All" },
+    { value: "static", label: "Static" },
+    { value: "dynamic", label: "Dynamic" },
+];
+
 type Props = {
     filters: Filters;
     onChange: (filters: Filters) => void;
     tools: string[];
+    origins: boolean;
     groupBy: GroupBy;
     onGroupBy: (groupBy: GroupBy) => void;
     shown: number;
     total: number;
 };
 
-export function FindingFilters({ filters, onChange, tools, groupBy, onGroupBy, shown, total }: Props) {
+export function FindingFilters({ filters, onChange, tools, origins, groupBy, onGroupBy, shown, total }: Props) {
     function toggleTool(tool: string) {
         const has = filters.tools.includes(tool);
         onChange({ ...filters, tools: has ? filters.tools.filter((t) => t !== tool) : [...filters.tools, tool] });
@@ -32,6 +39,15 @@ export function FindingFilters({ filters, onChange, tools, groupBy, onGroupBy, s
                 checked={filters.securityOnly}
                 onChange={(securityOnly) => onChange({ ...filters, securityOnly })}
             />
+
+            {origins && (
+                <Segmented
+                    label="Filter by analysis"
+                    options={ORIGINS}
+                    value={filters.origin}
+                    onChange={(origin) => onChange({ ...filters, origin })}
+                />
+            )}
 
             {tools.length > 1 && (
                 <div className="se-filters__tools" role="group" aria-label="Filter by tool">

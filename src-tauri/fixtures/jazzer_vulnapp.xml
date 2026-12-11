@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.example.vulnapp.VulnerableServiceFuzzTest" time="3.378" tests="2" errors="1" skipped="0" failures="0" flakes="0">
+  <testcase name="userExists(String)[1]" classname="com.example.vulnapp.VulnerableServiceFuzzTest" time="0.035">
+    <system-err><![CDATA[INFO: Loaded 37 hooks from com.code_intelligence.jazzer.sanitizers.SqlInjection
+INFO: Instrumented com.example.vulnapp.VulnerableService (took 25 ms, size +14%)
+]]></system-err>
+  </testcase>
+  <testcase name="userExists(String)[2]" classname="com.example.vulnapp.VulnerableServiceFuzzTest" time="0.523">
+    <error message="com.code_intelligence.jazzer.api.FuzzerSecurityIssueHigh: SQL Injection&#10;Injected query: SELECT id FROM users WHERE name = &apos;ֶ&amp;#15;^yFY\Ԋ&apos;&quot;&amp;#8;&#10;&#13;	\%_Ry&apos;&#10;" type="com.code_intelligence.jazzer.junit.FuzzTestFindingException"><![CDATA[com.code_intelligence.jazzer.junit.FuzzTestFindingException: 
+com.code_intelligence.jazzer.api.FuzzerSecurityIssueHigh: SQL Injection
+Injected query: SELECT id FROM users WHERE name = 'ֶ&amp#15;^yFY\Ԋ'"&amp#8;
+
+	\%_Ry'
+
+	at com.code_intelligence.jazzer.junit.FuzzTestExecutor.execute(FuzzTestExecutor.java:342)
+	at com.code_intelligence.jazzer.junit.FuzzTestExtensions.startFuzzing(FuzzTestExtensions.java:140)
+	at com.code_intelligence.jazzer.junit.FuzzTestExtensions.interceptTestTemplateMethod(FuzzTestExtensions.java:71)
+	at java.base/java.util.Optional.ifPresent(Optional.java:182)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.Streams$StreamBuilderImpl.forEachRemaining(Streams.java:411)
+	at java.base/java.util.stream.ReferencePipeline$Head.forEach(ReferencePipeline.java:803)
+	at java.base/java.util.stream.ReferencePipeline$7$1FlatMap.accept(ReferencePipeline.java:293)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1724)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
+Caused by: com.code_intelligence.jazzer.api.FuzzerSecurityIssueHigh: SQL Injection
+Injected query: SELECT id FROM users WHERE name = 'ֶ&amp#15;^yFY\Ԋ'"&amp#8;
+
+	\%_Ry'
+
+	at com.code_intelligence.jazzer.sanitizers.SqlInjection.checkSqlExecute(SqlInjection.java:120)
+	at com.example.vulnapp.VulnerableService.userExists(VulnerableService.java:23)
+	at com.example.vulnapp.VulnerableServiceFuzzTest.userExists(VulnerableServiceFuzzTest.java:37)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:583)
+]]></error>
+  </testcase>
+</testsuite>

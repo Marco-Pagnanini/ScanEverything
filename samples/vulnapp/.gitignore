@@ -1,2 +1,5 @@
 target/
 spotbugs.sarif
+# Jazzer: input che hanno fatto scattare un problema, e il corpus generato
+crash-*
+.cifuzz-corpus/

@@ -165,6 +165,7 @@ pub fn parse_sarif_to_finding(text: &str) -> Result<Vec<Finding>, String> {
                 cve,
                 package,
                 description,
+                dynamic: false,
             });
         }
     }
