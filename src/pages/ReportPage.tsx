@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import type { MutationReport } from "../bindings/MutationReport";
 import type { ScanReport } from "../bindings/ScanReport";
 import { Button, Card, EmptyState, Notice, Spinner, toneColor } from "../components/base";
 import { FindingFilters, FindingList, SeveritySummary } from "../components/composite";
@@ -13,17 +14,21 @@ import {
     type Filters,
     type GroupBy,
 } from "../lib/findings";
+import { protectionOf } from "../lib/mutation";
 import { KINDS } from "../lib/tools";
 import "./pages.css";
 
 type Props = {
     report: ScanReport | null;
+    /** Last PIT run: each finding shows how well the tests guard its class */
+    mutation: MutationReport | null;
     running: boolean;
     onGoRun: () => void;
+    onGoMutation: () => void;
     onOpenUrl: (url: string) => void;
 };
 
-export function ReportPage({ report, running, onGoRun, onOpenUrl }: Props) {
+export function ReportPage({ report, mutation, running, onGoRun, onGoMutation, onOpenUrl }: Props) {
     const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
     const [groupBy, setGroupBy] = useState<GroupBy>("none");
 
@@ -116,6 +121,15 @@ export function ReportPage({ report, running, onGoRun, onOpenUrl }: Props) {
 
             {measures}
 
+            {!mutation && (
+                <p className="se-page__note">
+                    Run PIT to see, next to each finding, how well the tests guard its class.{" "}
+                    <Button variant="link" size="sm" onClick={onGoMutation}>
+                        Go to Mutation testing
+                    </Button>
+                </p>
+            )}
+
             <Card flush>
                 <FindingFilters
                     filters={filters}
@@ -155,6 +169,7 @@ export function ReportPage({ report, running, onGoRun, onOpenUrl }: Props) {
                             groups={groupFindings(part.items, groupBy)}
                             grouped={groupBy !== "none"}
                             confirmed={proven}
+                            protection={mutation ? (f) => protectionOf(mutation, f.file, f.line) : undefined}
                             dimQuality={!filters.securityOnly}
                             onOpenUrl={onOpenUrl}
                         />

@@ -138,6 +138,13 @@
   color: var(--primary);
 }
 
+.se-side__divider {
+  height: 0;
+  margin: 8px 26px;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
 .se-side__badge {
   margin-left: auto;
   padding: 2px 7px;
@@ -304,6 +311,11 @@
   margin: 0;
   padding: 0;
   justify-content: center;
+}
+
+.is-collapsed .se-side__divider {
+  width: 32px;
+  margin: 8px auto;
 }
 
 .is-collapsed .se-side__badge {

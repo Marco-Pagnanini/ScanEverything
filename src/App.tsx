@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AppTarget } from "./bindings/AppTarget";
+import type { MutationReport } from "./bindings/MutationReport";
+import type { MutationScope } from "./bindings/MutationScope";
 import type { ScanReport } from "./bindings/ScanReport";
 import type { ToolCatalog } from "./bindings/ToolCatalog";
 import type { ToolCheck } from "./bindings/ToolCheck";
@@ -12,6 +14,9 @@ import {
     openExternal,
     pickJar,
     pickProject,
+    runMutation,
+    saveTextAs,
+    writeText,
     saveSettings,
     saveTool,
     scanProject,
@@ -19,8 +24,10 @@ import {
 } from "./api";
 import { Button } from "./components/base";
 import { AppShell, ToolEditorModal, type NavItem } from "./components/composite";
+import { classesCsv, findingClasses, mutantsCsv } from "./lib/mutation";
 import { applyEvent, type StepProgress } from "./lib/progress";
 import { MAVEN, baseName, needsApp, onByDefault, readiness, runBlocker } from "./lib/tools";
+import { MutationPage } from "./pages/MutationPage";
 import { PipelinePage } from "./pages/PipelinePage";
 import { ReportPage } from "./pages/ReportPage";
 import { RunPage } from "./pages/RunPage";
@@ -28,11 +35,12 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { SplashPage } from "./pages/SplashPage";
 import { ToolsPage } from "./pages/ToolsPage";
 
-type ShellPage = "pipeline" | "tools" | "run" | "report" | "settings";
+type ShellPage = "pipeline" | "mutation" | "tools" | "run" | "report" | "settings";
 type Page = "splash" | ShellPage;
 
 const TITLES: Record<ShellPage, string> = {
     pipeline: "Pipeline",
+    mutation: "Mutation testing",
     tools: "Tools",
     run: "Run",
     report: "Report",
@@ -54,6 +62,9 @@ function App() {
     const [stopRequested, setStopRequested] = useState(false);
     const [editorOpen, setEditorOpen] = useState(false);
     const [app, setApp] = useState<AppTarget>({ url: "", start: "" });
+    const [mutation, setMutation] = useState<MutationReport | null>(null);
+    const [mutationError, setMutationError] = useState<string | null>(null);
+    const [mutating, setMutating] = useState(false);
 
     /* Tools */
     const loadTools = useCallback(() => {
@@ -89,6 +100,8 @@ function App() {
         setReport(null);
         setProgress([]);
         setError(null);
+        setMutation(null);
+        setMutationError(null);
         if (page === "splash") setPage("pipeline");
     }
 
@@ -97,7 +110,7 @@ function App() {
 
     /* Scan */
     async function scan() {
-        if (!input || blocker || running) return;
+        if (!input || blocker || running || mutating) return;
         setError(null);
         setReport(null);
         setProgress([]);
@@ -112,6 +125,29 @@ function App() {
         } finally {
             setRunning(false);
         }
+    }
+
+    /* Mutation testing */
+    async function mutate(scope: MutationScope) {
+        if (!input || running || mutating) return;
+        setMutationError(null);
+        setStopRequested(false);
+        setMutating(true);
+        try {
+            setMutation(await runMutation(input, scope));
+        } catch (e) {
+            setMutationError(String(e));
+        } finally {
+            setMutating(false);
+        }
+    }
+
+    /** Mutants in one CSV, class scores in a second one next to it. */
+    async function exportMutation(): Promise<string | null> {
+        if (!mutation || !input) return null;
+        const path = await saveTextAs(`mutation-${baseName(input)}.csv`, mutantsCsv(mutation));
+        if (path) await writeText(path.replace(/\.csv$/i, "") + "-classes.csv", classesCsv(mutation));
+        return path;
     }
 
     function stop() {
@@ -136,9 +172,11 @@ function App() {
     const blocked = [MAVEN, ...tools.map((t) => t.id)].filter((id) => readiness(checks, id) === "blocked").length;
     const toolsAlert = loadError || (catalog?.errors.length ?? 0) > 0 ? "!" : blocked > 0 ? String(blocked) : null;
 
-    const nav: NavItem<ShellPage>[] = [
+    const nav: (NavItem<ShellPage> | "divider")[] = [
         { id: "pipeline", label: "Pipeline", icon: "pipeline" },
-        { id: "tools", label: "Tools", icon: "tools", badge: toolsAlert ? { text: toolsAlert, alert: true } : undefined },
+        "divider",
+        { id: "mutation", label: "Mutation testing", icon: "mutation" },
+        "divider",
         { id: "run", label: "Run", icon: "run" },
         {
             id: "report",
@@ -146,11 +184,14 @@ function App() {
             icon: "report",
             badge: report && report.findings.length > 0 ? { text: String(report.findings.length) } : undefined,
         },
+        "divider",
+        { id: "tools", label: "Tools", icon: "tools", badge: toolsAlert ? { text: toolsAlert, alert: true } : undefined },
         { id: "settings", label: "Settings", icon: "shield" },
     ];
 
     const subtitles: Record<ShellPage, string> = {
         pipeline: `Choose what runs on ${project}. Click a tool to turn it on or off.`,
+        mutation: "PIT changes the code one small piece at a time and checks whether the tests notice.",
         tools: "What is installed on this machine, and what each tool still needs before it can run.",
         run: `Start the analysis of ${project} and see how each step ended.`,
         report: "Everything the tools found, merged into one list.",
@@ -160,7 +201,7 @@ function App() {
     const runAction = (
         <>
             {blocker && !running && <span className="se-main__hint">{blocker}</span>}
-            <Button variant="primary" size="lg" pill icon="play" loading={running} disabled={!!blocker} onClick={scan}>
+            <Button variant="primary" size="lg" pill icon="play" loading={running} disabled={!!blocker || mutating} onClick={scan}>
                 {running ? "Analysis running…" : report ? "Run again" : "Run pipeline"}
             </Button>
         </>
@@ -185,12 +226,12 @@ function App() {
                 onNavigate={setPage}
                 onHome={() => setPage("splash")}
                 input={input}
-                busy={running}
+                busy={running || mutating}
                 onOpenProject={chooseProject}
                 onOpenJar={chooseJar}
                 title={TITLES[page]}
                 subtitle={subtitles[page]}
-                actions={page === "tools" ? toolsAction : page === "settings" ? undefined : runAction}
+                actions={page === "tools" ? toolsAction : page === "settings" || page === "mutation" ? undefined : runAction}
             >
                 {page === "pipeline" && (
                     <PipelinePage
@@ -204,6 +245,20 @@ function App() {
                         onAppChange={setApp}
                         onToggle={toggle}
                         onGoTools={() => setPage("tools")}
+                    />
+                )}
+                {page === "mutation" && (
+                    <MutationPage
+                        input={input}
+                        findingClasses={report ? findingClasses(report.findings) : []}
+                        running={mutating}
+                        busy={running}
+                        stopRequested={stopRequested}
+                        result={mutation}
+                        error={mutationError}
+                        onRun={mutate}
+                        onStop={stop}
+                        onExport={exportMutation}
                     />
                 )}
                 {page === "tools" && <ToolsPage catalog={catalog} checks={checks} loadError={loadError} />}
@@ -237,7 +292,14 @@ function App() {
                     />
                 )}
                 {page === "report" && (
-                    <ReportPage report={report} running={running} onGoRun={() => setPage("run")} onOpenUrl={openExternal} />
+                    <ReportPage
+                        report={report}
+                        mutation={mutation}
+                        running={running}
+                        onGoRun={() => setPage("run")}
+                        onGoMutation={() => setPage("mutation")}
+                        onOpenUrl={openExternal}
+                    />
                 )}
             </AppShell>
 

@@ -11,7 +11,8 @@ export type NavItem<T extends string> = {
 };
 
 type Props<T extends string> = {
-    nav: NavItem<T>[];
+    /** "divider" draws a thin line between groups */
+    nav: (NavItem<T> | "divider")[];
     page: T;
     onNavigate: (page: T) => void;
     onHome: () => void;
@@ -65,7 +66,10 @@ export function AppShell<T extends string>(props: Props<T>) {
 
                 <div className="se-side__label">Menu</div>
                 <nav className="se-side__nav" aria-label="Sections">
-                    {nav.map((item) => (
+                    {nav.map((item, i) =>
+                        item === "divider" ? (
+                            <hr key={`divider-${i}`} className="se-side__divider" />
+                        ) : (
                         <button
                             key={item.id}
                             className={cx("se-side__item", item.id === page && "is-current")}
@@ -79,7 +83,8 @@ export function AppShell<T extends string>(props: Props<T>) {
                                 <span className={cx("se-side__badge", item.badge.alert && "is-alert")}>{item.badge.text}</span>
                             )}
                         </button>
-                    ))}
+                        ),
+                    )}
                 </nav>
 
                 <div className="se-side__spacer" />
