@@ -7,3 +7,6 @@ description = "ScanEverything terminal mode"
 [[bin]]
 name = "scaneverything"
 path = "src/main.rs"
+
+[dependencies]
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
