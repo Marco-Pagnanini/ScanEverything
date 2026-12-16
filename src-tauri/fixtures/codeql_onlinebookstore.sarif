@@ -1,0 +1,905 @@
+{
+ "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+ "version": "2.1.0",
+ "runs": [
+  {
+   "tool": {
+    "driver": {
+     "name": "CodeQL",
+     "organization": "GitHub",
+     "semanticVersion": "2.27.7",
+     "rules": [
+      {
+       "id": "java/trust-boundary-violation",
+       "name": "java/trust-boundary-violation",
+       "shortDescription": {
+        "text": "Trust boundary violation"
+       },
+       "defaultConfiguration": {
+        "enabled": true,
+        "level": "error"
+       },
+       "properties": {
+        "tags": [
+         "security",
+         "external/cwe/cwe-501"
+        ],
+        "description": "Modifying the HTTP session attributes based on data from an untrusted source may violate a trust boundary.",
+        "id": "java/trust-boundary-violation",
+        "kind": "path-problem",
+        "name": "Trust boundary violation",
+        "precision": "medium",
+        "problem.severity": "error",
+        "security-severity": "8.8"
+       }
+      },
+      {
+       "id": "java/error-message-exposure",
+       "name": "java/error-message-exposure",
+       "shortDescription": {
+        "text": "Information exposure through an error message"
+       },
+       "defaultConfiguration": {
+        "enabled": true,
+        "level": "error"
+       },
+       "properties": {
+        "tags": [
+         "security",
+         "external/cwe/cwe-209"
+        ],
+        "description": "Information from an error message propagates to an external user.\n              Error messages can unintentionally reveal implementation details\n              that are useful to an attacker for developing a subsequent exploit.",
+        "id": "java/error-message-exposure",
+        "kind": "problem",
+        "name": "Information exposure through an error message",
+        "precision": "high",
+        "problem.severity": "error",
+        "security-severity": "5.4"
+       }
+      }
+     ]
+    },
+    "extensions": []
+   },
+   "results": [
+    {
+     "ruleId": "java/trust-boundary-violation",
+     "ruleIndex": 0,
+     "rule": {
+      "id": "java/trust-boundary-violation",
+      "index": 0
+     },
+     "message": {
+      "text": "This servlet reads data from a [remote source](1) and writes it to a session variable.\nThis servlet reads data from a [remote source](2) and writes it to a session variable."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "src/main/java/com/bittercode/service/impl/UserServiceImpl.java",
+         "uriBaseId": "%SRCROOT%",
+         "index": 1
+        },
+        "region": {
+         "startLine": 46,
+         "startColumn": 55,
+         "endColumn": 72
+        },
+        "contextRegion": {
+         "startLine": 44,
+         "endLine": 48,
+         "snippet": {
+          "text": "                user.setEmailId(email);\n                user.setPassword(password);\n                session.setAttribute(role.toString(), user.getEmailId());\n            }\n        } catch (SQLException e) {\n"
+         }
+        }
+       }
+      }
+     ],
+     "codeFlows": [
+      {
+       "threadFlows": [
+        {
+         "locations": [
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/servlets/CustomerLoginServlet.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 3
+             },
+             "region": {
+              "startLine": 26,
+              "startColumn": 24,
+              "endColumn": 74
+             },
+             "contextRegion": {
+              "startLine": 24,
+              "endLine": 28,
+              "snippet": {
+               "text": "        PrintWriter pw = res.getWriter();\r\n        res.setContentType(BookStoreConstants.CONTENT_TYPE_TEXT_HTML);\r\n        String uName = req.getParameter(UsersDBConstants.COLUMN_USERNAME);\r\n        String pWord = req.getParameter(UsersDBConstants.COLUMN_PASSWORD);\r\n        User user = authService.login(UserRole.CUSTOMER, uName, pWord, req.getSession());\r\n"
+              }
+             }
+            },
+            "message": {
+             "text": "getParameter(...) : String"
+            }
+           },
+           "taxa": [
+            {
+             "index": 0,
+             "toolComponent": {
+              "index": 1
+             },
+             "properties": {
+              "CodeQL/DataflowRole": "source"
+             }
+            }
+           ]
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/servlets/CustomerLoginServlet.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 3
+             },
+             "region": {
+              "startLine": 28,
+              "startColumn": 58,
+              "endColumn": 63
+             },
+             "contextRegion": {
+              "startLine": 26,
+              "endLine": 30,
+              "snippet": {
+               "text": "        String uName = req.getParameter(UsersDBConstants.COLUMN_USERNAME);\r\n        String pWord = req.getParameter(UsersDBConstants.COLUMN_PASSWORD);\r\n        User user = authService.login(UserRole.CUSTOMER, uName, pWord, req.getSession());\r\n\r\n        try {\r\n"
+              }
+             }
+            },
+            "message": {
+             "text": "uName : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/service/impl/UserServiceImpl.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 1
+             },
+             "region": {
+              "startLine": 28,
+              "startColumn": 38,
+              "endColumn": 50
+             },
+             "contextRegion": {
+              "startLine": 26,
+              "endLine": 30,
+              "snippet": {
+               "text": "\n    @Override\n    public User login(UserRole role, String email, String password, HttpSession session) throws StoreException {\n        Connection con = DBUtil.getConnection();\n        PreparedStatement ps;\n"
+              }
+             }
+            },
+            "message": {
+             "text": "email : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/service/impl/UserServiceImpl.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 1
+             },
+             "region": {
+              "startLine": 44,
+              "startColumn": 33,
+              "endColumn": 38
+             },
+             "contextRegion": {
+              "startLine": 42,
+              "endLine": 46,
+              "snippet": {
+               "text": "                user.setLastName(rs.getString(\"lastName\"));\n                user.setPhone(rs.getLong(\"phone\"));\n                user.setEmailId(email);\n                user.setPassword(password);\n                session.setAttribute(role.toString(), user.getEmailId());\n"
+              }
+             }
+            },
+            "message": {
+             "text": "email : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 20,
+              "startColumn": 28,
+              "endColumn": 42
+             },
+             "contextRegion": {
+              "startLine": 18,
+              "endLine": 22,
+              "snippet": {
+               "text": "    }\n\n    public void setEmailId(String emailId) {\n        this.emailId = emailId;\n    }\n"
+              }
+             }
+            },
+            "message": {
+             "text": "emailId : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 21,
+              "startColumn": 24,
+              "endColumn": 31
+             },
+             "contextRegion": {
+              "startLine": 19,
+              "endLine": 23,
+              "snippet": {
+               "text": "\n    public void setEmailId(String emailId) {\n        this.emailId = emailId;\n    }\n\n"
+              }
+             }
+            },
+            "message": {
+             "text": "emailId : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 21,
+              "startColumn": 9,
+              "endColumn": 13
+             },
+             "contextRegion": {
+              "startLine": 19,
+              "endLine": 23,
+              "snippet": {
+               "text": "\n    public void setEmailId(String emailId) {\n        this.emailId = emailId;\n    }\n\n"
+              }
+             }
+            },
+            "message": {
+             "text": "this [post update] : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 20,
+              "startColumn": 17,
+              "endColumn": 27
+             },
+             "contextRegion": {
+              "startLine": 18,
+              "endLine": 22,
+              "snippet": {
+               "text": "    }\n\n    public void setEmailId(String emailId) {\n        this.emailId = emailId;\n    }\n"
+              }
+             }
+            },
+            "message": {
+             "text": "parameter this [Return] : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/service/impl/UserServiceImpl.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 1
+             },
+             "region": {
+              "startLine": 44,
+              "startColumn": 17,
+              "endColumn": 21
+             },
+             "contextRegion": {
+              "startLine": 42,
+              "endLine": 46,
+              "snippet": {
+               "text": "                user.setLastName(rs.getString(\"lastName\"));\n                user.setPhone(rs.getLong(\"phone\"));\n                user.setEmailId(email);\n                user.setPassword(password);\n                session.setAttribute(role.toString(), user.getEmailId());\n"
+              }
+             }
+            },
+            "message": {
+             "text": "user [post update] : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/service/impl/UserServiceImpl.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 1
+             },
+             "region": {
+              "startLine": 46,
+              "startColumn": 55,
+              "endColumn": 59
+             },
+             "contextRegion": {
+              "startLine": 44,
+              "endLine": 48,
+              "snippet": {
+               "text": "                user.setEmailId(email);\n                user.setPassword(password);\n                session.setAttribute(role.toString(), user.getEmailId());\n            }\n        } catch (SQLException e) {\n"
+              }
+             }
+            },
+            "message": {
+             "text": "user : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 16,
+              "startColumn": 19,
+              "endColumn": 29
+             },
+             "contextRegion": {
+              "startLine": 14,
+              "endLine": 18,
+              "snippet": {
+               "text": "    private List<UserRole> roles;\n\n    public String getEmailId() {\n        return emailId;\n    }\n"
+              }
+             }
+            },
+            "message": {
+             "text": "parameter this : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 17,
+              "startColumn": 16,
+              "endColumn": 23
+             },
+             "contextRegion": {
+              "startLine": 15,
+              "endLine": 19,
+              "snippet": {
+               "text": "\n    public String getEmailId() {\n        return emailId;\n    }\n\n"
+              }
+             }
+            },
+            "message": {
+             "text": "this <.field> : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 17,
+              "startColumn": 16,
+              "endColumn": 23
+             },
+             "contextRegion": {
+              "startLine": 15,
+              "endLine": 19,
+              "snippet": {
+               "text": "\n    public String getEmailId() {\n        return emailId;\n    }\n\n"
+              }
+             }
+            },
+            "message": {
+             "text": "emailId : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/service/impl/UserServiceImpl.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 1
+             },
+             "region": {
+              "startLine": 46,
+              "startColumn": 55,
+              "endColumn": 72
+             },
+             "contextRegion": {
+              "startLine": 44,
+              "endLine": 48,
+              "snippet": {
+               "text": "                user.setEmailId(email);\n                user.setPassword(password);\n                session.setAttribute(role.toString(), user.getEmailId());\n            }\n        } catch (SQLException e) {\n"
+              }
+             }
+            },
+            "message": {
+             "text": "getEmailId(...)"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "threadFlows": [
+        {
+         "locations": [
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/servlets/SellerLoginServlet.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 5
+             },
+             "region": {
+              "startLine": 26,
+              "startColumn": 24,
+              "endColumn": 74
+             },
+             "contextRegion": {
+              "startLine": 24,
+              "endLine": 28,
+              "snippet": {
+               "text": "        PrintWriter pw = res.getWriter();\r\n        res.setContentType(BookStoreConstants.CONTENT_TYPE_TEXT_HTML);\r\n        String uName = req.getParameter(UsersDBConstants.COLUMN_USERNAME);\r\n        String pWord = req.getParameter(UsersDBConstants.COLUMN_PASSWORD);\r\n        try {\r\n"
+              }
+             }
+            },
+            "message": {
+             "text": "getParameter(...) : String"
+            }
+           },
+           "taxa": [
+            {
+             "index": 0,
+             "toolComponent": {
+              "index": 1
+             },
+             "properties": {
+              "CodeQL/DataflowRole": "source"
+             }
+            }
+           ]
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/servlets/SellerLoginServlet.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 5
+             },
+             "region": {
+              "startLine": 29,
+              "startColumn": 60,
+              "endColumn": 65
+             },
+             "contextRegion": {
+              "startLine": 27,
+              "endLine": 31,
+              "snippet": {
+               "text": "        String pWord = req.getParameter(UsersDBConstants.COLUMN_PASSWORD);\r\n        try {\r\n            User user = userService.login(UserRole.SELLER, uName, pWord, req.getSession());\r\n            if (user != null) {\r\n                RequestDispatcher rd = req.getRequestDispatcher(\"SellerHome.html\");\r\n"
+              }
+             }
+            },
+            "message": {
+             "text": "uName : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/service/impl/UserServiceImpl.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 1
+             },
+             "region": {
+              "startLine": 28,
+              "startColumn": 38,
+              "endColumn": 50
+             },
+             "contextRegion": {
+              "startLine": 26,
+              "endLine": 30,
+              "snippet": {
+               "text": "\n    @Override\n    public User login(UserRole role, String email, String password, HttpSession session) throws StoreException {\n        Connection con = DBUtil.getConnection();\n        PreparedStatement ps;\n"
+              }
+             }
+            },
+            "message": {
+             "text": "email : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/service/impl/UserServiceImpl.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 1
+             },
+             "region": {
+              "startLine": 44,
+              "startColumn": 33,
+              "endColumn": 38
+             },
+             "contextRegion": {
+              "startLine": 42,
+              "endLine": 46,
+              "snippet": {
+               "text": "                user.setLastName(rs.getString(\"lastName\"));\n                user.setPhone(rs.getLong(\"phone\"));\n                user.setEmailId(email);\n                user.setPassword(password);\n                session.setAttribute(role.toString(), user.getEmailId());\n"
+              }
+             }
+            },
+            "message": {
+             "text": "email : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 20,
+              "startColumn": 28,
+              "endColumn": 42
+             },
+             "contextRegion": {
+              "startLine": 18,
+              "endLine": 22,
+              "snippet": {
+               "text": "    }\n\n    public void setEmailId(String emailId) {\n        this.emailId = emailId;\n    }\n"
+              }
+             }
+            },
+            "message": {
+             "text": "emailId : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 21,
+              "startColumn": 24,
+              "endColumn": 31
+             },
+             "contextRegion": {
+              "startLine": 19,
+              "endLine": 23,
+              "snippet": {
+               "text": "\n    public void setEmailId(String emailId) {\n        this.emailId = emailId;\n    }\n\n"
+              }
+             }
+            },
+            "message": {
+             "text": "emailId : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 21,
+              "startColumn": 9,
+              "endColumn": 13
+             },
+             "contextRegion": {
+              "startLine": 19,
+              "endLine": 23,
+              "snippet": {
+               "text": "\n    public void setEmailId(String emailId) {\n        this.emailId = emailId;\n    }\n\n"
+              }
+             }
+            },
+            "message": {
+             "text": "this [post update] : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 20,
+              "startColumn": 17,
+              "endColumn": 27
+             },
+             "contextRegion": {
+              "startLine": 18,
+              "endLine": 22,
+              "snippet": {
+               "text": "    }\n\n    public void setEmailId(String emailId) {\n        this.emailId = emailId;\n    }\n"
+              }
+             }
+            },
+            "message": {
+             "text": "parameter this [Return] : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/service/impl/UserServiceImpl.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 1
+             },
+             "region": {
+              "startLine": 44,
+              "startColumn": 17,
+              "endColumn": 21
+             },
+             "contextRegion": {
+              "startLine": 42,
+              "endLine": 46,
+              "snippet": {
+               "text": "                user.setLastName(rs.getString(\"lastName\"));\n                user.setPhone(rs.getLong(\"phone\"));\n                user.setEmailId(email);\n                user.setPassword(password);\n                session.setAttribute(role.toString(), user.getEmailId());\n"
+              }
+             }
+            },
+            "message": {
+             "text": "user [post update] : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/service/impl/UserServiceImpl.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 1
+             },
+             "region": {
+              "startLine": 46,
+              "startColumn": 55,
+              "endColumn": 59
+             },
+             "contextRegion": {
+              "startLine": 44,
+              "endLine": 48,
+              "snippet": {
+               "text": "                user.setEmailId(email);\n                user.setPassword(password);\n                session.setAttribute(role.toString(), user.getEmailId());\n            }\n        } catch (SQLException e) {\n"
+              }
+             }
+            },
+            "message": {
+             "text": "user : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 16,
+              "startColumn": 19,
+              "endColumn": 29
+             },
+             "contextRegion": {
+              "startLine": 14,
+              "endLine": 18,
+              "snippet": {
+               "text": "    private List<UserRole> roles;\n\n    public String getEmailId() {\n        return emailId;\n    }\n"
+              }
+             }
+            },
+            "message": {
+             "text": "parameter this : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 17,
+              "startColumn": 16,
+              "endColumn": 23
+             },
+             "contextRegion": {
+              "startLine": 15,
+              "endLine": 19,
+              "snippet": {
+               "text": "\n    public String getEmailId() {\n        return emailId;\n    }\n\n"
+              }
+             }
+            },
+            "message": {
+             "text": "this <.field> : User [emailId] : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/model/User.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 4
+             },
+             "region": {
+              "startLine": 17,
+              "startColumn": 16,
+              "endColumn": 23
+             },
+             "contextRegion": {
+              "startLine": 15,
+              "endLine": 19,
+              "snippet": {
+               "text": "\n    public String getEmailId() {\n        return emailId;\n    }\n\n"
+              }
+             }
+            },
+            "message": {
+             "text": "emailId : String"
+            }
+           }
+          },
+          {
+           "location": {
+            "physicalLocation": {
+             "artifactLocation": {
+              "uri": "src/main/java/com/bittercode/service/impl/UserServiceImpl.java",
+              "uriBaseId": "%SRCROOT%",
+              "index": 1
+             },
+             "region": {
+              "startLine": 46,
+              "startColumn": 55,
+              "endColumn": 72
+             },
+             "contextRegion": {
+              "startLine": 44,
+              "endLine": 48,
+              "snippet": {
+               "text": "                user.setEmailId(email);\n                user.setPassword(password);\n                session.setAttribute(role.toString(), user.getEmailId());\n            }\n        } catch (SQLException e) {\n"
+              }
+             }
+            },
+            "message": {
+             "text": "getEmailId(...)"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ruleId": "java/error-message-exposure",
+     "ruleIndex": 1,
+     "rule": {
+      "id": "java/error-message-exposure",
+      "index": 1
+     },
+     "message": {
+      "text": "[Error information](1) can be exposed to an external user."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "src/main/java/servlets/CustomerRegisterServlet.java",
+         "uriBaseId": "%SRCROOT%",
+         "index": 0
+        },
+        "region": {
+         "startLine": 51,
+         "startColumn": 28,
+         "endColumn": 93
+        },
+        "contextRegion": {
+         "startLine": 49,
+         "endLine": 53,
+         "snippet": {
+          "text": "                RequestDispatcher rd = req.getRequestDispatcher(\"CustomerRegister.html\");\r\n                rd.include(req, res);\r\n                pw.println(\"<table class=\\\"tab\\\"><tr><td>\" + respCode + \"</td></tr></table>\");\r\n                pw.println(\"Sorry for interruption! Try again\");\r\n            }\r\n"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "columnKind": "utf16CodeUnits"
+  }
+ ]
+}

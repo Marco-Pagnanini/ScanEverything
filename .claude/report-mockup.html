@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Report — onlinebookstore</title>
+<style>
+:root{--ink:#1d1b22;--mute:#6b6773;--line:#e7e4ea;--primary:#b13f7d;--soft:#f7f5f8;--hi:#d9434f;--md:#e39a2d;--ok:#2f8a5b}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d6dc;font:10.5pt/1.5 "Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;color:var(--ink)}
+.page{width:210mm;height:297mm;margin:12mm auto;background:#fff;position:relative;padding:22mm 20mm 26mm;box-shadow:0 2px 14px #0002;overflow:hidden}
+@page{size:A4;margin:0}
+@media print{body{background:#fff}.page{margin:0;box-shadow:none;page-break-after:always}}
+.foot{position:absolute;left:20mm;right:20mm;bottom:11mm;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:4mm;font-size:8.5pt;color:var(--mute)}
+.brand{display:flex;align-items:center;gap:2.5mm;font-weight:600;color:var(--ink);font-size:9.5pt}
+.brand img{width:7mm;height:7mm}.brand b{color:var(--primary);font-weight:600}
+.head{font-size:8.5pt;color:var(--mute);display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:3mm;margin-bottom:9mm}
+h1{font-size:30pt;line-height:1.1;margin:0 0 4mm;letter-spacing:-.02em}
+h2{font-size:17pt;margin:0 0 1mm;letter-spacing:-.01em}
+h2 .n{color:var(--primary);margin-right:3mm}
+h3{font-size:11pt;margin:7mm 0 2mm;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+p{margin:0 0 3mm}.sub{color:var(--mute);margin-bottom:6mm}
+.cover{display:flex;flex-direction:column;justify-content:space-between;padding-top:60mm}
+.cover .big{width:30mm;margin-bottom:12mm}
+.meta{display:grid;grid-template-columns:38mm 1fr;gap:2mm 6mm;font-size:10pt;margin-top:12mm}.meta dt{color:var(--mute)}.meta dd{margin:0}
+.toc{list-style:none;padding:0;margin:0;font-size:11pt}.toc li{display:flex;justify-content:space-between;border-bottom:1px dotted var(--line);padding:2mm 0}.toc span{color:var(--primary);font-weight:600;width:10mm;display:inline-block}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin:4mm 0 6mm}
+.kpi{border:1px solid var(--line);border-radius:3mm;padding:4mm}.kpi b{display:block;font-size:20pt}.kpi small{color:var(--mute)}
+.kpi.dark{background:var(--ink);color:#fff;border-color:var(--ink)}.kpi.dark small{color:#bbb}
+table{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:4mm}
+th{text-align:left;color:var(--mute);font-weight:600;border-bottom:1.5px solid var(--ink);padding:1.5mm 2mm}
+td{border-bottom:1px solid var(--line);padding:1.8mm 2mm;vertical-align:top}
+code,.mono{font-family:ui-monospace,Menlo,monospace;font-size:8.5pt}
+.tag{display:inline-block;border-radius:1.2mm;padding:0 1.8mm;font-size:8pt;font-weight:600}
+.hi{background:#fbe3e5;color:var(--hi)}.md{background:#fcf0dc;color:#a76a10}.ok{background:#e0f2e8;color:var(--ok)}
+.theory{background:var(--soft);border-left:1mm solid var(--primary);padding:4mm 5mm;border-radius:0 2mm 2mm 0;margin-bottom:5mm}
+.theory b{color:var(--primary)}
+figure{margin:0 0 5mm;border:1px solid var(--line);border-radius:3mm;padding:4mm}
+figcaption{font-size:8.5pt;color:var(--mute);margin-top:2mm}
+</style></head><body>
+
+<!-- 1. Copertina -->
+<section class="page cover">
+  <div>
+    <img class="big" src="logo.png" alt="">
+    <h1>Report di sicurezza<br>onlinebookstore</h1>
+    <p class="sub" style="font-size:12pt">Analisi statica, dinamica e mutation testing</p>
+    <dl class="meta">
+      <dt>Progetto</dt><dd class="mono">~/Downloads/onlinebookstore</dd>
+      <dt>Data</dt><dd>15 dicembre 2026</dd>
+      <dt>Strumenti</dt><dd>SpotBugs, Semgrep, Dependency-Check, JaCoCo, PIT</dd>
+      <dt>Autore</dt><dd>Marco Pagnanini</dd>
+    </dl>
+  </div>
+  <ol class="toc">
+    <li><div><span>1</span>Sintesi</div><div>2</div></li>
+    <li><div><span>2</span>Analisi statica — SpotBugs</div><div>3</div></li>
+    <li><div><span>3</span>Taint analysis — Semgrep</div><div>5</div></li>
+    <li><div><span>4</span>Dipendenze — Dependency-Check</div><div>7</div></li>
+    <li><div><span>5</span>Copertura — JaCoCo</div><div>8</div></li>
+    <li><div><span>6</span>Mutation testing — PIT</div><div>9</div></li>
+    <li><div><span>7</span>Conclusioni</div><div>11</div></li>
+  </ol>
+  <div class="foot"><div class="brand"><img src="logo.png" alt="">Scan<b>Everything</b></div><div>1</div></div>
+</section>
+
+<!-- 2. Sintesi -->
+<section class="page">
+  <div class="head"><span>Report di sicurezza — onlinebookstore</span><span>1 · Sintesi</span></div>
+  <h2><span class="n">1</span>Sintesi</h2>
+  <p class="sub">Cosa è emerso, in una pagina.</p>
+  <div class="kpis">
+    <div class="kpi dark"><b>159</b><small>finding totali</small></div>
+    <div class="kpi"><b style="color:var(--hi)">12</b><small>High</small></div>
+    <div class="kpi"><b style="color:#a76a10">41</b><small>Medium</small></div>
+    <div class="kpi"><b>106</b><small>Low</small></div>
+  </div>
+  <h3>Strumenti</h3>
+  <table>
+    <tr><th>Strumento</th><th>Tecnica</th><th>Esito</th><th>Finding</th></tr>
+    <tr><td>SpotBugs</td><td>Analisi statica del bytecode</td><td><span class="tag ok">Completato</span></td><td>152</td></tr>
+    <tr><td>Semgrep</td><td>Pattern matching e taint analysis</td><td><span class="tag ok">Completato</span></td><td>7</td></tr>
+    <tr><td>Dependency-Check</td><td>Software Composition Analysis</td><td><span class="tag hi">Non eseguito</span></td><td>—</td></tr>
+    <tr><td>JaCoCo</td><td>Copertura dei test</td><td><span class="tag md">Nessun test</span></td><td>—</td></tr>
+  </table>
+  <h3>Finding principali</h3>
+  <table>
+    <tr><th>Severità</th><th>Problema</th><th>Dove</th><th>CWE</th></tr>
+    <tr><td><span class="tag hi">High</span></td><td>SQL injection: query costruita con input utente</td><td class="mono">BookServiceImpl.java:42</td><td>CWE-89</td></tr>
+    <tr><td><span class="tag hi">High</span></td><td>XSS: output scritto direttamente nella risposta</td><td class="mono">ViewBookServlet.java:31</td><td>CWE-79</td></tr>
+    <tr><td><span class="tag md">Medium</span></td><td>Password salvate in chiaro</td><td class="mono">UserServiceImpl.java:27</td><td>CWE-256</td></tr>
+  </table>
+  <div class="foot"><div class="brand"><img src="logo.png" alt="">Scan<b>Everything</b></div><div>2</div></div>
+</section>
+
+<!-- 3. Capitolo tipo: Taint analysis -->
+<section class="page">
+  <div class="head"><span>Report di sicurezza — onlinebookstore</span><span>3 · Taint analysis</span></div>
+  <h2><span class="n">3</span>Taint analysis — Semgrep</h2>
+  <p class="sub">Segue il dato dall'input dell'utente fino al punto in cui diventa pericoloso.</p>
+  <div class="theory">
+    <b>Teoria.</b> La taint analysis marca come "contaminato" ogni dato che arriva da fuori (<i>source</i>, es. <code>request.getParameter</code>) e lo segue attraverso assegnamenti e chiamate. Se raggiunge un punto sensibile (<i>sink</i>, es. <code>executeQuery</code>) senza passare da una sanificazione, è una vulnerabilità. Trova le injection anche quando sorgente e sink sono lontani; può dare falsi positivi quando la sanificazione è fatta in un modo che lo strumento non riconosce.
+  </div>
+  <h3>Percorso del dato</h3>
+  <figure>
+    <svg viewBox="0 0 640 120" width="100%" font-family="Plus Jakarta Sans,system-ui" font-size="11">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b6773"/></marker></defs>
+      <g><rect x="4" y="30" width="140" height="56" rx="8" fill="#fbe3e5" stroke="#d9434f"/><text x="74" y="52" text-anchor="middle" font-weight="700" fill="#d9434f">SOURCE</text><text x="74" y="70" text-anchor="middle" font-family="Menlo" font-size="9.5">getParameter("id")</text></g>
+      <g><rect x="168" y="30" width="140" height="56" rx="8" fill="#f7f5f8" stroke="#bcb6c2"/><text x="238" y="52" text-anchor="middle" font-weight="600">passaggio</text><text x="238" y="70" text-anchor="middle" font-family="Menlo" font-size="9.5">String bookId = …</text></g>
+      <g><rect x="332" y="30" width="140" height="56" rx="8" fill="#f7f5f8" stroke="#bcb6c2"/><text x="402" y="52" text-anchor="middle" font-weight="600">passaggio</text><text x="402" y="70" text-anchor="middle" font-family="Menlo" font-size="9.5">sql = "…" + bookId</text></g>
+      <g><rect x="496" y="30" width="140" height="56" rx="8" fill="#1d1b22"/><text x="566" y="52" text-anchor="middle" font-weight="700" fill="#fff">SINK</text><text x="566" y="70" text-anchor="middle" font-family="Menlo" font-size="9.5" fill="#fff">executeQuery(sql)</text></g>
+      <g stroke="#6b6773" stroke-width="1.5" marker-end="url(#a)"><line x1="144" y1="58" x2="166" y2="58"/><line x1="308" y1="58" x2="330" y2="58"/><line x1="472" y1="58" x2="494" y2="58"/></g>
+      <text x="320" y="110" text-anchor="middle" fill="#6b6773" font-size="10">nessuna sanificazione lungo il percorso → SQL injection (CWE-89)</text>
+    </svg>
+    <figcaption>Figura 3.1 — Flusso del dato contaminato per il finding <code>formatted-sql-string</code>. (Esempio: il grafo reale verrà dai dati di Semgrep.)</figcaption>
+  </figure>
+  <h3>Passaggi</h3>
+  <table>
+    <tr><th>#</th><th>Ruolo</th><th>Dove</th><th>Codice</th></tr>
+    <tr><td>1</td><td><span class="tag hi">Source</span></td><td class="mono">BookServlet.java:24</td><td class="mono">req.getParameter("id")</td></tr>
+    <tr><td>2</td><td>Passaggio</td><td class="mono">BookServlet.java:25</td><td class="mono">String bookId = …</td></tr>
+    <tr><td>3</td><td>Passaggio</td><td class="mono">BookServiceImpl.java:41</td><td class="mono">sql = "SELECT … WHERE id=" + bookId</td></tr>
+    <tr><td>4</td><td><span class="tag hi">Sink</span></td><td class="mono">BookServiceImpl.java:42</td><td class="mono">stmt.executeQuery(sql)</td></tr>
+  </table>
+  <h3>Interpretazione</h3>
+  <p>L'id del libro passa dalla richiesta HTTP alla query senza controlli. Correzione: <code>PreparedStatement</code> con parametro <code>?</code>.</p>
+  <div class="foot"><div class="brand"><img src="logo.png" alt="">Scan<b>Everything</b></div><div>5</div></div>
+</section>
+</body></html>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_FILTERS, applyFilters, confirmed, groupFindings, severityCounts, whereOf } from "../src/lib/findings.ts";
+import { DEFAULT_FILTERS, applyFilters, confirmed, groupFindings, severityCounts, toggleSeverity, whereOf } from "../src/lib/findings.ts";
 import { applyEvent, clock } from "../src/lib/progress.ts";
 import { classOf, classesCsv, csvField, findingClasses, mutantsCsv, protectionOf } from "../src/lib/mutation.ts";
 import { readiness, runBlocker, shortPath, supportSteps } from "../src/lib/tools.ts";
@@ -54,10 +54,18 @@ test("security only hides quality findings", () => {
 });
 
 test("severity, tool and search filters combine", () => {
-    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severity: "high" }).length, 2);
-    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severity: "high", tools: ["semgrep oss"] }).length, 1);
+    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severities: ["high"] }).length, 2);
+    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severities: ["high"], tools: ["semgrep oss"] }).length, 1);
     assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, query: "cve-2021" }).length, 1);
-    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severity: "low" }, true).length, 4);
+    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severities: ["low"] }, true).length, 4);
+    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severities: ["critical", "high"] }).length, 3);
+});
+
+test("severity toggles keep order and all four on means no filter", () => {
+    assert.deepEqual(toggleSeverity([], "low"), ["low"]);
+    assert.deepEqual(toggleSeverity(["low"], "critical"), ["critical", "low"]);
+    assert.deepEqual(toggleSeverity(["critical", "low"], "low"), ["critical"]);
+    assert.deepEqual(toggleSeverity(["critical", "high", "medium"], "low"), []);
 });
 
 test("a dynamic finding confirms static ones with the same CWE, file and line", () => {

@@ -1,0 +1,21 @@
+id = "codeql"
+name = "CodeQL"
+kind = "static"
+description = "Follows untrusted data through the Java code to dangerous calls and reports the whole path (taint analysis)."
+
+[check]
+program = "codeql"
+args = ["version"]
+
+# Two commands: build the CodeQL database from the sources (no build needed), then run the security queries.
+# The paths go in as $1 and $2, so spaces or quotes in them cannot break the script.
+[run]
+program = "sh"
+args = ["-c", '''
+codeql database create "$2/codeql-db" --language=java --source-root="$1" --build-mode=none --overwrite &&
+exec codeql database analyze "$2/codeql-db" codeql/java-queries:codeql-suites/java-security-extended.qls --download --format=sarif-latest --sarif-add-snippets --output="$2/codeql.sarif"
+''', "codeql", "{project}", "{out}"]
+
+[output]
+file = "codeql.sarif"
+format = "sarif"

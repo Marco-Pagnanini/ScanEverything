@@ -14,7 +14,9 @@ import {
     openExternal,
     pickJar,
     pickProject,
+    readLines,
     runMutation,
+    savePdfAs,
     saveTextAs,
     writeText,
     saveSettings,
@@ -24,6 +26,7 @@ import {
 } from "./api";
 import { Button } from "./components/base";
 import { AppShell, ToolEditorModal, type NavItem } from "./components/composite";
+import { DEFAULT_FILTERS, type Filters } from "./lib/findings";
 import { classesCsv, findingClasses, mutantsCsv } from "./lib/mutation";
 import { applyEvent, type StepProgress } from "./lib/progress";
 import { MAVEN, baseName, needsApp, onByDefault, readiness, runBlocker } from "./lib/tools";
@@ -65,6 +68,7 @@ function App() {
     const [mutation, setMutation] = useState<MutationReport | null>(null);
     const [mutationError, setMutationError] = useState<string | null>(null);
     const [mutating, setMutating] = useState(false);
+    const [reportFilters, setReportFilters] = useState<Filters>(DEFAULT_FILTERS);
 
     /* Tools */
     const loadTools = useCallback(() => {
@@ -296,6 +300,13 @@ function App() {
                         report={report}
                         mutation={mutation}
                         running={running}
+                        filters={reportFilters}
+                        onFilters={setReportFilters}
+                        project={project}
+                        tools={tools}
+                        onReadLines={(file, from, to) => (input ? readLines(input, file, from, to) : Promise.reject(new Error("No project")))}
+                        onSaveReport={(html) => saveTextAs(`report-${project}.html`, html, { name: "HTML", extensions: ["html"] })}
+                        onSavePdf={(html) => savePdfAs(`report-${project}.pdf`, html)}
                         onGoRun={() => setPage("run")}
                         onGoMutation={() => setPage("mutation")}
                         onOpenUrl={openExternal}

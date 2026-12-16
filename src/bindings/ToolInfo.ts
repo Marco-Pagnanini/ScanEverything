@@ -7,4 +7,8 @@ export type ToolInfo = { id: string, name: string, kind: ToolKind, description: 
 /**
  * Variables the tool needs, such as an API key, that Settings can hold
  */
-env: Array<string>, source: string | null, };
+env: Array<string>, source: string | null, 
+/**
+ * The command the manifest runs, placeholders such as {out} left as written
+ */
+command: string, };

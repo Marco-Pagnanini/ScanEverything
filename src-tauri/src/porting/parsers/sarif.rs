@@ -1,4 +1,4 @@
-use crate::porting::finding::{Finding, Severity};
+use crate::porting::finding::{Finding, FlowStep, Severity};
 use crate::porting::manifest::ToolKind;
 use serde::Deserialize;
 
@@ -21,6 +21,9 @@ struct Run {
 #[derive(Debug, Deserialize)]
 struct Tool {
     driver: Driver,
+    /// Query packs, e.g. CodeQL's codeql/java-queries: their rules live here, not in the driver
+    #[serde(default)]
+    extensions: Vec<Driver>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -34,6 +37,8 @@ struct Driver {
 struct Rule {
     id: String,
     name: Option<String>,
+    #[serde(rename = "shortDescription")]
+    short_description: Option<Message>,
     properties: Option<serde_json::Value>,
     relationships: Option<Vec<Relationship>>,
 }
@@ -60,10 +65,51 @@ struct ToolComponentRef {
 struct SarifResult {
     rule_id: Option<String>,
     rule_index: Option<usize>,
+    /// SARIF 2.1 reference to a rule in a tool extension (CodeQL)
+    rule: Option<RuleRef>,
     level: Option<String>,
     message: Message,
     #[serde(default)]
     locations: Vec<Location>,
+    #[serde(default)]
+    code_flows: Vec<CodeFlow>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RuleRef {
+    index: Option<usize>,
+    tool_component: Option<ComponentIndex>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ComponentIndex {
+    index: Option<usize>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CodeFlow {
+    #[serde(default)]
+    thread_flows: Vec<ThreadFlow>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ThreadFlow {
+    #[serde(default)]
+    locations: Vec<ThreadFlowLocation>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ThreadFlowLocation {
+    location: Option<FlowLocation>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct FlowLocation {
+    physical_location: Option<PhysicalLocation>,
+    message: Option<Message>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -84,6 +130,8 @@ struct Message {
 struct PhysicalLocation {
     artifact_location: Option<ArtifactLocation>,
     region: Option<Region>,
+    /// Lines around the region; CodeQL puts its snippet here
+    context_region: Option<Region>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -95,6 +143,12 @@ struct ArtifactLocation {
 #[serde(rename_all = "camelCase")]
 struct Region {
     start_line: Option<u32>,
+    snippet: Option<Snippet>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Snippet {
+    text: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -152,7 +206,7 @@ pub fn parse_sarif_to_finding(text: &str) -> Result<Vec<Finding>, String> {
 
             let message = result.message.text.clone().unwrap_or_else(|| rule_id.clone());
             let title = rule
-                .and_then(|r| r.name.clone())
+                .and_then(rule_title)
                 .unwrap_or_else(|| short_title(&message));
             let description = (message.trim() != title).then_some(message);
 
@@ -172,19 +226,75 @@ pub fn parse_sarif_to_finding(text: &str) -> Result<Vec<Finding>, String> {
                 package,
                 description,
                 kind: ToolKind::Static,
+                flow: flow_of(result),
             });
         }
     }
     Ok(findings)
 }
 
+/// The first thread flow of the first code flow: source first, sink last.
+fn flow_of(result: &SarifResult) -> Vec<FlowStep> {
+    let Some(thread) = result.code_flows.first().and_then(|c| c.thread_flows.first()) else {
+        return Vec::new();
+    };
+    thread
+        .locations
+        .iter()
+        .filter_map(|l| l.location.as_ref())
+        .map(|l| {
+            let place = l.physical_location.as_ref();
+            let region = place.and_then(|p| p.region.as_ref());
+            FlowStep {
+                file: place
+                    .and_then(|p| p.artifact_location.as_ref())
+                    .and_then(|a| a.uri.as_deref())
+                    .map(clean_uri),
+                line: region.and_then(|r| r.start_line),
+                code: region
+                    .and_then(|r| r.snippet.as_ref())
+                    .and_then(|s| s.text.as_deref())
+                    .map(|t| t.trim().to_string())
+                    .or_else(|| context_line(place?))
+                    .filter(|t| !t.is_empty()),
+                message: l.message.as_ref().and_then(|m| m.text.clone()),
+            }
+        })
+        .collect()
+}
+
+/// The flagged line, cut out of the context snippet that surrounds it.
+fn context_line(place: &PhysicalLocation) -> Option<String> {
+    let line = place.region.as_ref()?.start_line?;
+    let context = place.context_region.as_ref()?;
+    let text = context.snippet.as_ref()?.text.as_deref()?;
+    let skip = line.checked_sub(context.start_line?)? as usize;
+    text.lines().nth(skip).map(|l| l.trim().to_string())
+}
+
+/// The rule's name, or its short description when the name only repeats the id (CodeQL).
+fn rule_title(rule: &Rule) -> Option<String> {
+    let name = rule.name.clone()?;
+    if name != rule.id {
+        return Some(name);
+    }
+    rule.short_description.as_ref().and_then(|d| d.text.clone()).or(Some(name))
+}
+
 fn find_rule<'a>(run: &'a Run, result: &SarifResult) -> Option<&'a Rule> {
+    let reference = result.rule.as_ref();
+    if let (Some(component), Some(index)) = (reference.and_then(|r| r.tool_component.as_ref()).and_then(|c| c.index), reference.and_then(|r| r.index)) {
+        return run.tool.extensions.get(component).and_then(|e| e.rules.get(index));
+    }
     let rules = &run.tool.driver.rules;
     if let Some(rule) = result.rule_index.and_then(|i| rules.get(i)) {
         return Some(rule);
     }
     let id = result.rule_id.as_deref()?;
-    rules.iter().find(|r| r.id == id)
+    rules
+        .iter()
+        .chain(run.tool.extensions.iter().flat_map(|e| &e.rules))
+        .find(|r| r.id == id)
 }
 
 fn severity_from_score(score: f64) -> Severity {
@@ -227,6 +337,19 @@ fn is_security(rule: &Rule) -> bool {
 }
 
 fn cwe_of(rule: &Rule) -> Option<String> {
+    cwe_from_relationships(rule).or_else(|| cwe_from_tags(rule))
+}
+
+/// CodeQL tags: "external/cwe/cwe-089" -> "CWE-89"
+fn cwe_from_tags(rule: &Rule) -> Option<String> {
+    let tags = rule.properties.as_ref()?.get("tags")?.as_array()?;
+    tags.iter().filter_map(|t| t.as_str()).find_map(|t| {
+        let id = t.strip_prefix("external/cwe/cwe-")?.trim_start_matches('0');
+        (!id.is_empty() && id.chars().all(|c| c.is_ascii_digit())).then(|| format!("CWE-{id}"))
+    })
+}
+
+fn cwe_from_relationships(rule: &Rule) -> Option<String> {
     rule.relationships
         .as_ref()?
         .iter()
@@ -303,6 +426,62 @@ mod tests {
         assert_eq!(sqli.severity, Severity::Medium);
         assert!(sqli.security);
         assert_eq!(sqli.cwe.as_deref(), Some("CWE-89"));
+    }
+
+    #[test]
+    fn legge_il_flusso_di_taint() {
+        let text = r#"{"runs":[{"tool":{"driver":{"name":"Semgrep OSS","rules":[{"id":"sqli"}]}},
+          "results":[{"ruleId":"sqli","message":{"text":"SQL injection"},
+            "locations":[{"physicalLocation":{"artifactLocation":{"uri":"src/A.java"},"region":{"startLine":30}}}],
+            "codeFlows":[{"threadFlows":[{"locations":[
+              {"location":{"message":{"text":"Source: request.getParameter(\"id\")"},
+                "physicalLocation":{"artifactLocation":{"uri":"src/A.java"},"region":{"startLine":12,"snippet":{"text":"  String id = request.getParameter(\"id\");"}}}}},
+              {"location":{"physicalLocation":{"artifactLocation":{"uri":"src/A.java"},"region":{"startLine":20}}}},
+              {"location":{"message":{"text":"Sink: stmt.executeQuery(q)"},
+                "physicalLocation":{"artifactLocation":{"uri":"src/A.java"},"region":{"startLine":30}}}}
+            ]}]}]}]}]}"#;
+        let f = &parse_sarif_to_finding(text).unwrap()[0];
+        assert_eq!(f.flow.len(), 3);
+        assert_eq!(f.flow[0].line, Some(12));
+        assert_eq!(f.flow[0].code.as_deref(), Some("String id = request.getParameter(\"id\");"));
+        assert_eq!(f.flow[0].message.as_deref(), Some("Source: request.getParameter(\"id\")"));
+        assert_eq!((f.flow[1].message.as_deref(), f.flow[1].code.as_deref()), (None, None));
+        assert_eq!(f.flow[2].file.as_deref(), Some("src/A.java"));
+        assert!(parse_sarif_to_finding(ZAP).unwrap()[0].flow.is_empty());
+    }
+
+    // Trimmed from a real CodeQL 2.27.7 run on onlinebookstore (java-security-extended)
+    const CODEQL: &str = include_str!("../../../fixtures/codeql_onlinebookstore.sarif");
+
+    #[test]
+    fn codeql_percorso_cwe_e_snippet() {
+        let findings = parse_sarif_to_finding(CODEQL).unwrap();
+        assert_eq!(findings.len(), 2);
+        let f = &findings[0];
+        assert_eq!((f.tool.as_str(), f.rule.as_str()), ("codeql", "java/trust-boundary-violation"));
+        assert_eq!(f.title, "Trust boundary violation");
+        assert_eq!(f.cwe.as_deref(), Some("CWE-501"));
+        assert!(f.security);
+        assert_eq!(f.severity, Severity::High);
+        assert_eq!(f.flow.len(), 14);
+        let (source, sink) = (&f.flow[0], &f.flow[13]);
+        assert_eq!((source.line, source.message.as_deref()), (Some(26), Some("getParameter(...) : String")));
+        assert!(source.code.as_deref().unwrap().contains("req.getParameter(UsersDBConstants.COLUMN_USERNAME)"));
+        assert_eq!(sink.line, f.line);
+        assert!(findings[1].flow.is_empty());
+    }
+
+    #[test]
+    fn regola_in_un_estensione() {
+        let text = r#"{"runs":[{"tool":{"driver":{"name":"CodeQL","rules":[{"id":"other"}]},
+            "extensions":[{"name":"codeql/java-queries","rules":[{"id":"java/sql-injection","name":"SQL query built from user-controlled sources",
+              "properties":{"tags":["security","external/cwe/cwe-089"],"security-severity":"8.8"}}]}]},
+          "results":[{"ruleId":"java/sql-injection","rule":{"id":"java/sql-injection","index":0,"toolComponent":{"index":0}},
+            "message":{"text":"This query depends on a user-provided value."}}]}]}"#;
+        let f = &parse_sarif_to_finding(text).unwrap()[0];
+        assert_eq!(f.title, "SQL query built from user-controlled sources");
+        assert_eq!(f.cwe.as_deref(), Some("CWE-89"));
+        assert_eq!(f.severity, Severity::High);
     }
 
     #[test]

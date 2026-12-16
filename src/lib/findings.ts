@@ -7,14 +7,23 @@ export type GroupBy = "none" | "file" | "cwe" | "tool";
 
 export type Filters = {
     securityOnly: boolean;
-    severity: Severity | null;
+    /** Shown severities; empty shows them all */
+    severities: Severity[];
     tools: string[];
     query: string;
 };
 
 export type FindingGroup = { key: string; label: string; items: Finding[] };
 
-export const DEFAULT_FILTERS: Filters = { securityOnly: true, severity: null, tools: [], query: "" };
+export const DEFAULT_FILTERS: Filters = { securityOnly: true, severities: [], tools: [], query: "" };
+
+export const inSeverities = (f: Finding, severities: Severity[]) => severities.length === 0 || severities.includes(f.severity);
+
+/** Turns one severity on or off; with all four on, the filter is cleared. */
+export function toggleSeverity(severities: Severity[], s: Severity): Severity[] {
+    const next = severities.includes(s) ? severities.filter((x) => x !== s) : [...severities, s];
+    return next.length === SEVERITIES.length ? [] : SEVERITIES.filter((x) => next.includes(x));
+}
 
 /* Filters */
 function matchesQuery(f: Finding, query: string): boolean {
@@ -27,14 +36,14 @@ export function applyFilters(findings: Finding[], filters: Filters, ignoreSeveri
     return findings.filter(
         (f) =>
             (!filters.securityOnly || f.security) &&
-            (ignoreSeverity || filters.severity === null || f.severity === filters.severity) &&
+            (ignoreSeverity || inSeverities(f, filters.severities)) &&
             (filters.tools.length === 0 || filters.tools.includes(f.tool)) &&
             matchesQuery(f, filters.query),
     );
 }
 
 export function isFiltered(filters: Filters): boolean {
-    return filters.severity !== null || filters.tools.length > 0 || filters.query.trim() !== "";
+    return filters.severities.length > 0 || filters.tools.length > 0 || filters.query.trim() !== "";
 }
 
 /* Confirmation: a dynamic tool or an AI agent triggered what a static tool reported, same CWE, file and line */

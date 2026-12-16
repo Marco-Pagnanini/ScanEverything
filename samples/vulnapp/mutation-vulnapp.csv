@@ -1,0 +1,31 @@
+﻿Class;Method;Line;Mutator;Status;Killing test;Description;Original line;Mutated line
+com.example.vulnapp.VulnerableService;tooManyAttempts;44;Conditionals boundary;Survived;;changed conditional boundary;"return attempts >= 5;";"return attempts > 5;"
+com.example.vulnapp.VulnerableService;exportPdf;34;Null return vals;No coverage;;replaced return value with null for com/example/vulnapp/VulnerableService::exportPdf;"return Runtime.getRuntime().exec(""pdfexport "" + orderId);";"return null;"
+com.example.vulnapp.WebApp;main;23;Conditionals boundary;No coverage;;changed conditional boundary;"int port = args.length > 0 ? Integer.parseInt(args[0]) : 8099;";"int port = args.length >= 0 ? Integer.parseInt(args[0]) : 8099;"
+com.example.vulnapp.WebApp;main;23;Negate conditionals;No coverage;;negated conditional;"int port = args.length > 0 ? Integer.parseInt(args[0]) : 8099;";"int port = args.length <= 0 ? Integer.parseInt(args[0]) : 8099;"
+com.example.vulnapp.WebApp;lambda$main$0;34;Negate conditionals;No coverage;;negated conditional;"if (!ex.getRequestURI().getPath().equals(""/"")) {";
+com.example.vulnapp.WebApp;lambda$main$0;35;Void method call;No coverage;;removed call to com/example/vulnapp/WebApp::send;"send(ex, 404, ""Not found"");";(call removed)
+com.example.vulnapp.WebApp;lambda$main$0;38;Void method call;No coverage;;removed call to com/example/vulnapp/WebApp::send;"send(ex, 200, ""<html><body><h1>Bookshop</h1>""";
+com.example.vulnapp.WebApp;lambda$main$1;47;Negate conditionals;No coverage;;negated conditional;"send(ex, 200, found ? ""User found"" : ""No such user"");";
+com.example.vulnapp.WebApp;lambda$main$1;47;Void method call;No coverage;;removed call to com/example/vulnapp/WebApp::send;"send(ex, 200, found ? ""User found"" : ""No such user"");";(call removed)
+com.example.vulnapp.WebApp;lambda$main$1;49;Void method call;No coverage;;removed call to com/example/vulnapp/WebApp::send;"send(ex, 500, ""Database error: "" + e.getMessage());";(call removed)
+com.example.vulnapp.WebApp;lambda$main$2;55;Negate conditionals;No coverage;;negated conditional;if (Files.isRegularFile(file)) {;
+com.example.vulnapp.WebApp;lambda$main$2;56;Void method call;No coverage;;removed call to com/example/vulnapp/WebApp::send;"send(ex, 200, new String(Files.readAllBytes(file), StandardCharsets.UTF_8));";(call removed)
+com.example.vulnapp.WebApp;lambda$main$2;58;Void method call;No coverage;;removed call to com/example/vulnapp/WebApp::send;"send(ex, 404, ""No cover at "" + file);";(call removed)
+com.example.vulnapp.WebApp;main;62;Void method call;No coverage;;removed call to com/sun/net/httpserver/HttpServer::start;"server.start();";(call removed)
+com.example.vulnapp.WebApp;main;63;Void method call;No coverage;;removed call to java/io/PrintStream::println;"System.out.println(""Bookshop on http://localhost:"" + port);";(call removed)
+com.example.vulnapp.WebApp;param;68;Negate conditionals;No coverage;;negated conditional;if (query == null) {;if (query != null) {
+com.example.vulnapp.WebApp;param;73;Negate conditionals;No coverage;;negated conditional;if (kv[0].equals(name)) {;
+com.example.vulnapp.WebApp;param;74;Conditionals boundary;No coverage;;changed conditional boundary;"return URLDecoder.decode(kv.length > 1 ? kv[1] : """", StandardCharsets.UTF_8);";"return URLDecoder.decode(kv.length >= 1 ? kv[1] : """", StandardCharsets.UTF_8);"
+com.example.vulnapp.WebApp;param;74;Negate conditionals;No coverage;;negated conditional;"return URLDecoder.decode(kv.length > 1 ? kv[1] : """", StandardCharsets.UTF_8);";"return URLDecoder.decode(kv.length <= 1 ? kv[1] : """", StandardCharsets.UTF_8);"
+com.example.vulnapp.WebApp;param;74;Empty object return vals;No coverage;;"replaced return value with """" for com/example/vulnapp/WebApp::param";"return URLDecoder.decode(kv.length > 1 ? kv[1] : """", StandardCharsets.UTF_8);";"return """";"
+com.example.vulnapp.WebApp;send;82;Negate conditionals;No coverage;;negated conditional;"String type = body.startsWith(""<html"") ? ""text/html"" : ""text/plain"";";
+com.example.vulnapp.WebApp;send;83;Void method call;No coverage;;removed call to com/sun/net/httpserver/Headers::set;"ex.getResponseHeaders().set(""Content-Type"", type + ""; charset=utf-8"");";(call removed)
+com.example.vulnapp.WebApp;send;84;Void method call;No coverage;;removed call to com/sun/net/httpserver/HttpExchange::sendResponseHeaders;"ex.sendResponseHeaders(status, bytes.length);";(call removed)
+com.example.vulnapp.WebApp;send;86;Void method call;No coverage;;removed call to java/io/OutputStream::write;"out.write(bytes);";(call removed)
+com.example.vulnapp.VulnerableService;userExists;24;Boolean false return vals;Killed;VulnerableServiceTest.laSqlInjectionAggiraIlControllo();replaced boolean return with false for com/example/vulnapp/VulnerableService::userExists;"return rs.next();";"return false;"
+com.example.vulnapp.VulnerableService;userExists;24;Boolean true return vals;Killed;VulnerableServiceTest.trovaUnUtenteEsistente();replaced boolean return with true for com/example/vulnapp/VulnerableService::userExists;"return rs.next();";"return true;"
+com.example.vulnapp.VulnerableService;openCover;29;Null return vals;Killed;VulnerableServiceTest.laCopertinaPuoUscireDallaCartella();replaced return value with null for com/example/vulnapp/VulnerableService::openCover;"return new File(""/var/bookshop/covers/"" + fileName);";"return null;"
+com.example.vulnapp.VulnerableService;hashPassword;39;Null return vals;Killed;VulnerableServiceTest.md5DaSedici();replaced return value with null for com/example/vulnapp/VulnerableService::hashPassword;"return MessageDigest.getInstance(""MD5"").digest(password.getBytes());";"return null;"
+com.example.vulnapp.VulnerableService;tooManyAttempts;44;Negate conditionals;Killed;VulnerableServiceTest.bloccaDopoTroppiTentativi();negated conditional;"return attempts >= 5;";"return attempts < 5;"
+com.example.vulnapp.VulnerableService;tooManyAttempts;44;Boolean true return vals;Killed;VulnerableServiceTest.bloccaDopoTroppiTentativi();replaced boolean return with true for com/example/vulnapp/VulnerableService::tooManyAttempts;"return attempts >= 5;";"return true;"

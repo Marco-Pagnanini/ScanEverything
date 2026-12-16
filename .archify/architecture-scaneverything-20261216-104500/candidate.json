@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "ScanEverything: struttura del codice",
+    "output": ".archify/architecture-scaneverything-20261216-104500/scaneverything.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Marco-Pagnanini/ScanEverything.git",
+      "revision": "c806519480a81f7cb75a3519e46cbdf3508566ea",
+      "link_mode": "web"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    { "id": "user", "type": "external", "label": "Utente", "sublabel": "sceglie progetto e tool" },
+    { "id": "ui", "type": "frontend", "label": "App React", "sublabel": "Pipeline · Run · Mutation · Tools · Settings",
+      "sources": [{ "path": "src/App.tsx", "line": 115, "end_line": 143, "label": "scan e mutate" }] },
+    { "id": "report", "type": "frontend", "label": "Report", "sublabel": "filtri, severità, export",
+      "sources": [{ "path": "src/pages/ReportPage.tsx", "line": 1, "end_line": 181 }, { "path": "src/lib/findings.ts", "line": 1, "end_line": 111 }] },
+    { "id": "api", "type": "frontend", "label": "api.ts", "sublabel": "invoke + Channel",
+      "sources": [{ "path": "src/api.ts", "line": 14, "end_line": 34 }] },
+    { "id": "ipc", "type": "backend", "label": "Comandi Tauri", "sublabel": "lib.rs · StopSignal",
+      "sources": [{ "path": "src-tauri/src/lib.rs", "line": 45, "end_line": 63, "label": "scan_project" }, { "path": "src-tauri/src/lib.rs", "line": 111, "end_line": 132, "label": "registrazione comandi" }] },
+    { "id": "pipeline", "type": "backend", "label": "Pipeline di scan", "sublabel": "pipeline::scan",
+      "sources": [{ "path": "src-tauri/src/porting/pipeline.rs", "line": 220, "end_line": 313 }] },
+    { "id": "manifests", "type": "backend", "label": "Manifest TOML", "sublabel": "built-in + ~/.scaneverything/tools",
+      "sources": [{ "path": "src-tauri/src/porting/manifest.rs", "line": 87, "end_line": 100, "label": "built-in" }, { "path": "src-tauri/src/porting/manifest.rs", "line": 113, "end_line": 159, "label": "utente" }, { "path": "src-tauri/src/porting/manifest.rs", "line": 232, "end_line": 248, "label": "save_tool" }] },
+    { "id": "maven", "type": "backend", "label": "Maven", "sublabel": "Build + Copy dependencies",
+      "sources": [{ "path": "src-tauri/src/porting/tools/maven.rs", "line": 31, "end_line": 45 }] },
+    { "id": "appstart", "type": "backend", "label": "Start app", "sublabel": "avvia e attende l'URL",
+      "sources": [{ "path": "src-tauri/src/porting/tools/app.rs", "line": 21, "end_line": 40 }] },
+    { "id": "runner", "type": "backend", "label": "Runner generico", "sublabel": "generic::analyze",
+      "sources": [{ "path": "src-tauri/src/porting/tools/generic.rs", "line": 58, "end_line": 109 }] },
+    { "id": "parsers", "type": "backend", "label": "Parser", "sublabel": "SARIF · Strix · JaCoCo · Jazzer · PIT",
+      "sources": [{ "path": "src-tauri/src/porting/tools/generic.rs", "line": 94, "end_line": 100, "label": "scelta per formato" }, { "path": "src-tauri/src/porting/parsers" }] },
+    { "id": "mutation", "type": "backend", "label": "Mutation PIT", "sublabel": "mutation::run",
+      "sources": [{ "path": "src-tauri/src/porting/mutation.rs", "line": 30, "end_line": 102 }] },
+    { "id": "tools", "type": "external", "label": "Tool esterni", "sublabel": "SpotBugs, Dep-Check, JaCoCo, Jazzer, ZAP, Strix",
+      "sources": [{ "path": "src-tauri/manifests" }] },
+    { "id": "outdir", "type": "database", "label": "Cartella output", "sublabel": "target/ o tmp/scaneverything",
+      "sources": [{ "path": "src-tauri/src/porting/pipeline.rs", "line": 236, "end_line": 240 }] },
+    { "id": "settings", "type": "database", "label": "settings.json", "sublabel": "~/.scaneverything",
+      "sources": [{ "path": "src-tauri/src/porting/settings.rs", "line": 16, "end_line": 44 }] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Frontend · WebView (src/)", "wraps": ["ui", "report", "api"] },
+    { "kind": "region", "label": "Backend Rust (src-tauri/)", "wraps": ["ipc", "pipeline", "manifests", "maven", "appstart", "runner", "parsers", "mutation"] }
+  ],
+  "connections": [
+    { "id": "user-ui", "from": "user", "to": "ui", "label": "usa", "variant": "emphasis" },
+    { "id": "ui-api", "from": "ui", "to": "api", "label": "chiama", "variant": "emphasis" },
+    { "id": "api-ipc", "from": "api", "to": "ipc", "label": "invoke IPC", "variant": "emphasis" },
+    { "id": "ipc-ui", "from": "ipc", "to": "ui", "label": "ScanEvent (Channel)", "variant": "dashed" },
+    { "id": "ipc-pipeline", "from": "ipc", "to": "pipeline", "label": "scan_project", "variant": "emphasis" },
+    { "id": "ipc-mutation", "from": "ipc", "to": "mutation", "label": "run_mutation" },
+    { "id": "ipc-settings", "from": "ipc", "to": "settings", "label": "get/save" },
+    { "id": "pipeline-manifests", "from": "pipeline", "to": "manifests", "label": "tool scelti" },
+    { "id": "pipeline-maven", "from": "pipeline", "to": "maven", "label": "se needs classes/deps" },
+    { "id": "pipeline-appstart", "from": "pipeline", "to": "appstart", "label": "se needs app" },
+    { "id": "pipeline-runner", "from": "pipeline", "to": "runner", "label": "per ogni tool", "variant": "emphasis" },
+    { "id": "runner-tools", "from": "runner", "to": "tools", "label": "lancia processo" },
+    { "id": "tools-outdir", "from": "tools", "to": "outdir", "label": "scrive report" },
+    { "id": "runner-outdir", "from": "runner", "to": "outdir", "label": "legge" },
+    { "id": "runner-parsers", "from": "runner", "to": "parsers", "label": "Finding" },
+    { "id": "mutation-parsers", "from": "mutation", "to": "parsers", "label": "mutations.xml" },
+    { "id": "ui-report", "from": "ui", "to": "report", "label": "ScanReport" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Frontend ↔ Rust", "items": ["api.ts chiama i comandi con invoke", "Il progresso dello scan torna su un Channel come ScanEvent", "Tipi condivisi generati in src/bindings/"] },
+    { "dot": "emerald", "title": "Pipeline", "items": ["Build, Copy dependencies e Start app partono solo se un tool scelto li richiede", "Un tool non pronto o senza prerequisiti viene saltato, non blocca il report", "Stop ferma i processi tramite StopSignal"] },
+    { "dot": "amber", "title": "Manifest", "items": ["Ogni tool è un file TOML: check, run, output", "Un manifest utente con lo stesso id sostituisce quello built-in"] }
+  ]
+}

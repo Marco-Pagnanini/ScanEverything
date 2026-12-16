@@ -515,3 +515,40 @@
   font-family: var(--font);
   color: var(--muted-foreground);
 }
+
+/* Report export */
+.se-report__bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.se-export {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.se-export__hint {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.se-export__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow: auto;
+}
+
+.se-export__where {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.se-export__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
