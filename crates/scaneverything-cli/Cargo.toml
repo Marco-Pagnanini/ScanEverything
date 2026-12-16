@@ -1,0 +1,9 @@
+[package]
+name = "scaneverything-cli"
+version = "0.1.0"
+edition = "2021"
+description = "ScanEverything terminal mode"
+
+[[bin]]
+name = "scaneverything"
+path = "src/main.rs"

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d87a9bf5-bdbf-4891-840e-c18de9d5623d",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/candidate.json",
+  "output": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.html",
+  "specification": {
+    "sha256": "7f818052001a04f1212b18336cdd460e8f9f316ef6411881a761b157c69a6ea3",
+    "bytes": 15806
+  },
+  "artifact": {
+    "sha256": "1a6290cb38cf08151c8cf42a54d2c403bedb1ab6f5321ffb577d3d78ff683a7c",
+    "bytes": 1008122
+  }
+}

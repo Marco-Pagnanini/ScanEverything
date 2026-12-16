@@ -1,0 +1,730 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "ScanEverything: modalità terminale (core + GUI + CLI)",
+    "output": ".archify/terminal-mode-20261216/terminal-mode.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Marco-Pagnanini/ScanEverything.git",
+      "revision": "5dabadcf8e7e367ec23195c6deea38c19f40f81a",
+      "link_mode": "web"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4,
+    "cellW": 215,
+    "cellH": 60,
+    "gapX": 60,
+    "gapY": 90
+  },
+  "components": [
+    {
+      "id": "user_gui",
+      "type": "external",
+      "label": "Utente GUI",
+      "sublabel": "app desktop",
+      "row": 0,
+      "col": 1,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "user_cli",
+      "type": "external",
+      "label": "Utente terminale",
+      "sublabel": "$ scaneverything",
+      "row": 0,
+      "col": 3,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "react_pages",
+      "type": "frontend",
+      "label": "Pagine React",
+      "sublabel": "INVARIATE · Run, Report, Mutation, Tools",
+      "sources": [
+        {
+          "path": "src/pages/ReportPage.tsx",
+          "line": 115,
+          "end_line": 140,
+          "label": "buildReport all'export"
+        },
+        {
+          "path": "src/App.tsx",
+          "line": 300,
+          "end_line": 312
+        }
+      ],
+      "row": 1,
+      "col": 0,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "api_ts",
+      "type": "frontend",
+      "label": "api.ts",
+      "sublabel": "INVARIATO · invoke + Channel",
+      "sources": [
+        {
+          "path": "src/api.ts",
+          "line": 16,
+          "end_line": 47
+        }
+      ],
+      "row": 1,
+      "col": 1,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "report_ts",
+      "type": "frontend",
+      "label": "lib/report.ts",
+      "sublabel": "INVARIATO · buildReport()",
+      "sources": [
+        {
+          "path": "src/lib/report.ts",
+          "line": 17,
+          "end_line": 31,
+          "label": "ReportInput"
+        },
+        {
+          "path": "src/lib/report.ts",
+          "line": 365,
+          "end_line": 379,
+          "label": "buildReport"
+        }
+      ],
+      "row": 2,
+      "col": 0,
+      "size": [
+        215,
+        60
+      ],
+      "explanation": "buildReport(): fonte unica del report HTML, usata da GUI e CLI."
+    },
+    {
+      "id": "report_entry",
+      "type": "frontend",
+      "label": "report-entry.ts",
+      "sublabel": "NUOVO · __SE_DATA__ → buildReport",
+      "explanation": "Legge window.__SE_DATA__, chiama buildReport e fa document.write.",
+      "row": 2,
+      "col": 1,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "vite_report",
+      "type": "frontend",
+      "label": "vite.report.config.ts",
+      "sublabel": "NUOVO · bundle IIFE → dist-report/report.js",
+      "row": 3,
+      "col": 0,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "tauri_lib",
+      "type": "backend",
+      "label": "src-tauri/lib.rs",
+      "sublabel": "MODIFICA · comandi 1:1 sul core",
+      "sources": [
+        {
+          "path": "src-tauri/src/lib.rs",
+          "line": 1,
+          "end_line": 16,
+          "label": "mod porting → use core"
+        },
+        {
+          "path": "src-tauri/src/lib.rs",
+          "line": 45,
+          "end_line": 62,
+          "label": "scan_project: Channel → closure"
+        },
+        {
+          "path": "src-tauri/src/lib.rs",
+          "line": 86,
+          "end_line": 93,
+          "label": "export_pdf: apre il fallback qui"
+        }
+      ],
+      "explanation": "use scaneverything_core; i comandi Tauri delegano 1:1 al core.",
+      "row": 1,
+      "col": 2,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "tauri_cargo",
+      "type": "backend",
+      "label": "src-tauri/Cargo.toml",
+      "sublabel": "MODIFICA · dipende da scaneverything-core",
+      "sources": [
+        {
+          "path": "src-tauri/Cargo.toml"
+        }
+      ],
+      "row": 2,
+      "col": 2,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "workspace",
+      "type": "backend",
+      "label": "Cargo.toml workspace",
+      "sublabel": "NUOVO · core + src-tauri + cli",
+      "explanation": "Workspace Cargo con core, src-tauri e cli; target/ condiviso.",
+      "row": 3,
+      "col": 2,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "core_lib",
+      "type": "backend",
+      "label": "core/src/lib.rs",
+      "sublabel": "NUOVO · pub mod porting (ex mod privato)",
+      "sources": [
+        {
+          "path": "src-tauri/src/porting/mod.rs"
+        }
+      ],
+      "row": 5,
+      "col": 1,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "pipeline",
+      "type": "backend",
+      "label": "pipeline.rs",
+      "sublabel": "SPOSTATO · scan, list_tools, check_tools",
+      "sources": [
+        {
+          "path": "src-tauri/src/porting/pipeline.rs",
+          "line": 98,
+          "end_line": 109,
+          "label": "ScanEvent + closure"
+        },
+        {
+          "path": "src-tauri/src/porting/pipeline.rs",
+          "line": 238,
+          "end_line": 260,
+          "label": "scan"
+        }
+      ],
+      "explanation": "scan(.., &dyn Fn(ScanEvent)) al posto di tauri::ipc::Channel; list_tools e check_tools invariati.",
+      "row": 5,
+      "col": 2,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "process",
+      "type": "backend",
+      "label": "process.rs",
+      "sublabel": "SPOSTATO · StopSignal, run_until_stopped",
+      "sources": [
+        {
+          "path": "src-tauri/src/porting/process.rs",
+          "line": 20,
+          "end_line": 45
+        }
+      ],
+      "row": 5,
+      "col": 3,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "manifest",
+      "type": "backend",
+      "label": "manifest.rs + manifests/",
+      "sublabel": "SPOSTATI · include_str! restano validi",
+      "sources": [
+        {
+          "path": "src-tauri/src/porting/manifest.rs",
+          "line": 87,
+          "end_line": 115
+        }
+      ],
+      "row": 6,
+      "col": 2,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "tools_mod",
+      "type": "backend",
+      "label": "tools/ · parsers/ · mutation",
+      "sublabel": "SPOSTATI · generic, maven, app, SARIF, PIT…",
+      "sources": [
+        {
+          "path": "src-tauri/src/porting/tools/generic.rs",
+          "line": 58,
+          "end_line": 109
+        },
+        {
+          "path": "src-tauri/src/porting/mutation.rs",
+          "line": 30,
+          "end_line": 40
+        }
+      ],
+      "row": 6,
+      "col": 3,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "source_rs",
+      "type": "backend",
+      "label": "source.rs",
+      "sublabel": "SPOSTATO · read_lines per i listing",
+      "sources": [
+        {
+          "path": "src-tauri/src/porting/source.rs",
+          "line": 37,
+          "end_line": 60
+        }
+      ],
+      "row": 6,
+      "col": 1,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "pdf_rs",
+      "type": "backend",
+      "label": "pdf.rs",
+      "sublabel": "MODIFICA · fallback senza opener",
+      "sources": [
+        {
+          "path": "src-tauri/src/porting/pdf.rs",
+          "line": 144,
+          "end_line": 159,
+          "label": "export_pdf"
+        }
+      ],
+      "row": 6,
+      "col": 0,
+      "size": [
+        215,
+        60
+      ],
+      "explanation": "Il fallback non usa più tauri_plugin_opener, così il core non dipende da Tauri."
+    },
+    {
+      "id": "report_rs",
+      "type": "backend",
+      "label": "report.rs",
+      "sublabel": "NUOVO · render_html, save_report",
+      "explanation": "ReportData, collect_sources, render_html, save_report.",
+      "row": 5,
+      "col": 0,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "cli_main",
+      "type": "backend",
+      "label": "cli/main.rs",
+      "sublabel": "NUOVO · clap: (TUI) | scan | tools | check",
+      "row": 1,
+      "col": 3,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "cli_tui",
+      "type": "backend",
+      "label": "cli/tui/",
+      "sublabel": "NUOVO · ratatui, 4 schermate",
+      "row": 2,
+      "col": 3,
+      "size": [
+        215,
+        60
+      ],
+      "explanation": "ratatui: Tools → Inputs → Running → Done."
+    },
+    {
+      "id": "cli_run",
+      "type": "backend",
+      "label": "cli/run.rs",
+      "sublabel": "NUOVO · thread + mpsc, Ctrl-C",
+      "row": 3,
+      "col": 3,
+      "size": [
+        215,
+        60
+      ],
+      "explanation": "Thread di scan + mpsc<ScanEvent>; Ctrl-C → stop()."
+    },
+    {
+      "id": "cli_output",
+      "type": "backend",
+      "label": "cli/output.rs",
+      "sublabel": "NUOVO · scrive la cartella report",
+      "row": 4,
+      "col": 3,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "chromium",
+      "type": "external",
+      "label": "Chromium headless",
+      "sublabel": "esegue lo script, stampa il PDF",
+      "row": 7,
+      "col": 0,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "ext_tools",
+      "type": "external",
+      "label": "Tool esterni",
+      "sublabel": "SpotBugs, CodeQL, ZAP, Jazzer…",
+      "explanation": "SpotBugs, Dependency-Check, CodeQL, ZAP, Jazzer, Strix.",
+      "row": 7,
+      "col": 3,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "home_cfg",
+      "type": "database",
+      "label": "~/.scaneverything",
+      "sublabel": "tools/*.toml + settings.json",
+      "row": 7,
+      "col": 2,
+      "size": [
+        215,
+        60
+      ]
+    },
+    {
+      "id": "out_dir",
+      "type": "database",
+      "label": "scaneverything-report/",
+      "sublabel": "report.json · .html · .pdf",
+      "row": 7,
+      "col": 1,
+      "size": [
+        215,
+        60
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Frontend React (src/)",
+      "wraps": [
+        "react_pages",
+        "api_ts",
+        "report_ts",
+        "report_entry",
+        "vite_report"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "App Tauri (src-tauri/) · alleggerita",
+      "wraps": [
+        "tauri_lib",
+        "tauri_cargo"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "crates/scaneverything-core · NUOVO crate, codice spostato da porting/",
+      "wraps": [
+        "core_lib",
+        "pipeline",
+        "process",
+        "manifest",
+        "tools_mod",
+        "source_rs",
+        "pdf_rs",
+        "report_rs"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "crates/scaneverything-cli · NUOVO binario",
+      "wraps": [
+        "cli_main",
+        "cli_tui",
+        "cli_run",
+        "cli_output"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "gui-pages",
+      "from": "user_gui",
+      "to": "react_pages",
+      "label": "usa"
+    },
+    {
+      "id": "pages-api",
+      "from": "react_pages",
+      "to": "api_ts",
+      "label": "chiama"
+    },
+    {
+      "id": "pages-report",
+      "from": "react_pages",
+      "to": "report_ts",
+      "label": "buildReport()"
+    },
+    {
+      "id": "api-tauri",
+      "from": "api_ts",
+      "to": "tauri_lib",
+      "label": "invoke IPC",
+      "variant": "emphasis"
+    },
+    {
+      "id": "tauri-core",
+      "from": "tauri_lib",
+      "to": "core_lib",
+      "label": "use scaneverything_core",
+      "variant": "emphasis"
+    },
+    {
+      "id": "tcargo-ws",
+      "from": "tauri_cargo",
+      "to": "workspace",
+      "label": "membro"
+    },
+    {
+      "id": "cli-user",
+      "from": "user_cli",
+      "to": "cli_main",
+      "label": "lancia",
+      "variant": "emphasis"
+    },
+    {
+      "id": "main-tui",
+      "from": "cli_main",
+      "to": "cli_tui",
+      "label": "senza argomenti"
+    },
+    {
+      "id": "main-run",
+      "from": "cli_main",
+      "to": "cli_run",
+      "label": "scan --tools …"
+    },
+    {
+      "id": "tui-run",
+      "from": "cli_tui",
+      "to": "cli_run",
+      "label": "Invio"
+    },
+    {
+      "id": "tui-core",
+      "from": "cli_tui",
+      "to": "pipeline",
+      "label": "list_tools · check_tools"
+    },
+    {
+      "id": "run-core",
+      "from": "cli_run",
+      "to": "pipeline",
+      "label": "scan(closure → mpsc)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "run-stop",
+      "from": "cli_run",
+      "to": "process",
+      "label": "Ctrl-C → StopSignal"
+    },
+    {
+      "id": "run-out",
+      "from": "cli_run",
+      "to": "cli_output",
+      "label": "ScanReport"
+    },
+    {
+      "id": "out-report",
+      "from": "cli_output",
+      "to": "report_rs",
+      "label": "save_report"
+    },
+    {
+      "id": "lib-pipe",
+      "from": "core_lib",
+      "to": "pipeline",
+      "label": "pub mod"
+    },
+    {
+      "id": "pipe-manifest",
+      "from": "pipeline",
+      "to": "manifest",
+      "label": "tool scelti"
+    },
+    {
+      "id": "pipe-tools",
+      "from": "pipeline",
+      "to": "tools_mod",
+      "label": "per ogni tool"
+    },
+    {
+      "id": "tools-ext",
+      "from": "tools_mod",
+      "to": "ext_tools",
+      "label": "lancia processo"
+    },
+    {
+      "id": "manifest-home",
+      "from": "manifest",
+      "to": "home_cfg",
+      "label": "legge"
+    },
+    {
+      "id": "report-source",
+      "from": "report_rs",
+      "to": "source_rs",
+      "label": "collect_sources"
+    },
+    {
+      "id": "report-pdf",
+      "from": "report_rs",
+      "to": "pdf_rs",
+      "label": "export_pdf"
+    },
+    {
+      "id": "pdf-chrome",
+      "from": "pdf_rs",
+      "to": "chromium",
+      "label": "--print-to-pdf"
+    },
+    {
+      "id": "report-out",
+      "from": "report_rs",
+      "to": "out_dir",
+      "label": "scrive"
+    },
+    {
+      "id": "entry-report",
+      "from": "report_entry",
+      "to": "report_ts",
+      "label": "import"
+    },
+    {
+      "id": "vite-entry",
+      "from": "vite_report",
+      "to": "report_entry",
+      "label": "bundle"
+    },
+    {
+      "id": "rs-bundle",
+      "from": "report_rs",
+      "to": "vite_report",
+      "label": "include_str!(report.js)",
+      "variant": "dashed"
+    },
+    {
+      "id": "ws-core",
+      "from": "workspace",
+      "to": "core_lib",
+      "label": "membro"
+    },
+    {
+      "id": "ws-cli",
+      "from": "workspace",
+      "to": "cli_main",
+      "label": "membro"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Già indipendente da Tauri",
+      "items": [
+        "pipeline::scan riceve già una closure per il progresso",
+        "StopSignal è un tipo nostro, non di Tauri",
+        "Manifest con include_str!, path da $HOME: nessun AppHandle"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Da modificare",
+      "items": [
+        "lib.rs: mod porting → use scaneverything_core",
+        "pdf.rs: il fallback non apre più il browser, lo fa chi chiama",
+        "Test: i path a samples/ prendono un ../ in più"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Report: una sola implementazione",
+      "items": [
+        "report.ts resta la fonte unica",
+        "La CLI lo esegue in Chromium headless con i dati in JSON",
+        "Stesso motore PDF della GUI"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Stima",
+      "items": [
+        "Workspace + spostamento: 0,5 g",
+        "Report bundle + report.rs: 0,5–1 g",
+        "CLI non interattiva: 0,5 g · TUI: 1–2 g",
+        "Totale ~2,5–4 giorni"
+      ]
+    }
+  ]
+}

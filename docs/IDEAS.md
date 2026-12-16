@@ -32,3 +32,12 @@ Non-interactive form for scripts/CI:
   Chromium that prints the PDF, so the report has one implementation.
 
 **Effort:** ~2.5–4 days (see the ADR).
+
+### 1a. The project is the current folder (2026-12-16)
+
+Like `claude`: run `scaneverything` inside the project and that folder is the project.
+- No "Project" input: the TUI shows the detected project instead (walks up to the nearest `pom.xml`, like git finds its root).
+- Override when needed: `scaneverything ../other-project` or `scaneverything app.jar` (the pipeline already accepts a jar).
+- Not a Maven project and no jar: say so on the welcome screen and offer to pick a path.
+- Per-project memory in `.scaneverything.toml` at the project root (chosen tools, app URL, start command), so the next run is just Enter. Shared settings and API keys stay in `~/.scaneverything`.
+- Output stays in the project: `./scaneverything-report/` (suggest adding it to `.gitignore`); tool output already goes to `target/`.

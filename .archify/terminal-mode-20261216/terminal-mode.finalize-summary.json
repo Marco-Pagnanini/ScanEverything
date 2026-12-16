@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/candidate.json",
+    "sha256": "62c8639d897a9ba753465e9058606cfaa784be2ef418820fea26bf2bf0bcd274",
+    "bytes": 15806
+  },
+  "artifact": {
+    "path": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.html",
+    "sha256": "8562d3cdd74465a5d204e64baf894b1b7cab147d2681e60da9c44b6172991d4d",
+    "bytes": 1008039
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.finalize.json",
+    "summaryReceipt": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.finalize-summary.json",
+    "browserCheckReceipt": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "5dabadcf8e7e367ec23195c6deea38c19f40f81a",
+    "count": 18
+  },
+  "codeAnalysisOffer": {
+    "action": "offer-code-analysis",
+    "reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
+    "instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
+    "dependencies": "installed",
+    "diagramButton": true,
+    "quality": "showcase",
+    "start": {
+      "argv": [
+        "/Users/marcopagnanini/.nvm/versions/node/v22.14.0/bin/node",
+        "/Users/marcopagnanini/.claude/skills/archify/bin/archify.mjs",
+        "start",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything",
+        "--ir",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/candidate.json",
+        "--quality",
+        "showcase"
+      ]
+    },
+    "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-16T09:44:51.781Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4119,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 7,
+      "routesOverSuggestedBends": 6
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "pages-report",
+            "from": "react_pages",
+            "to": "report_ts",
+            "label": "buildReport()",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "tauri-core",
+            "from": "tauri_lib",
+            "to": "core_lib",
+            "label": "use scaneverything_core",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "point": [
+            147.5,
+            314
+          ]
+        },
+        {
+          "left": {
+            "id": "tui-core",
+            "from": "cli_tui",
+            "to": "pipeline",
+            "label": "list_tools · check_tools",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "right": {
+            "id": "run-core",
+            "from": "cli_run",
+            "to": "pipeline",
+            "label": "scan(closure → mpsc)",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "point": [
+            827,
+            618
+          ],
+          "sharedNode": "pipeline"
+        },
+        {
+          "left": {
+            "id": "tui-core",
+            "from": "cli_tui",
+            "to": "pipeline",
+            "label": "list_tools · check_tools",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "right": {
+            "id": "rs-bundle",
+            "from": "report_rs",
+            "to": "vite_report",
+            "label": "include_str!(report.js)",
+            "collectionIndex": 26,
+            "artifactIndex": 27
+          },
+          "point": [
+            554,
+            676
+          ]
+        },
+        {
+          "left": {
+            "id": "tui-core",
+            "from": "cli_tui",
+            "to": "pipeline",
+            "label": "list_tools · check_tools",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "right": {
+            "id": "ws-cli",
+            "from": "workspace",
+            "to": "cli_main",
+            "label": "membro",
+            "collectionIndex": 28,
+            "artifactIndex": 29
+          },
+          "point": [
+            847,
+            410
+          ]
+        },
+        {
+          "left": {
+            "id": "run-core",
+            "from": "cli_run",
+            "to": "pipeline",
+            "label": "scan(closure → mpsc)",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "right": {
+            "id": "rs-bundle",
+            "from": "report_rs",
+            "to": "vite_report",
+            "label": "include_str!(report.js)",
+            "collectionIndex": 26,
+            "artifactIndex": 27
+          },
+          "point": [
+            422.5,
+            676
+          ]
+        },
+        {
+          "left": {
+            "id": "run-stop",
+            "from": "cli_run",
+            "to": "process",
+            "label": "Ctrl-C → StopSignal",
+            "collectionIndex": 12,
+            "artifactIndex": 13
+          },
+          "right": {
+            "id": "rs-bundle",
+            "from": "report_rs",
+            "to": "vite_report",
+            "label": "include_str!(report.js)",
+            "collectionIndex": 26,
+            "artifactIndex": 27
+          },
+          "point": [
+            822.6568542494924,
+            677
+          ]
+        },
+        {
+          "left": {
+            "id": "rs-bundle",
+            "from": "report_rs",
+            "to": "vite_report",
+            "label": "include_str!(report.js)",
+            "collectionIndex": 26,
+            "artifactIndex": 27
+          },
+          "right": {
+            "id": "ws-core",
+            "from": "workspace",
+            "to": "core_lib",
+            "label": "membro",
+            "collectionIndex": 27,
+            "artifactIndex": 28
+          },
+          "point": [
+            380.15000000000003,
+            676
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "tauri-core",
+            "from": "tauri_lib",
+            "to": "core_lib",
+            "label": "use scaneverything_core",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "bends": 3,
+          "stretch": 1.062
+        },
+        {
+          "relationship": {
+            "id": "tui-core",
+            "from": "cli_tui",
+            "to": "pipeline",
+            "label": "list_tools · check_tools",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "bends": 4,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "report-out",
+            "from": "report_rs",
+            "to": "out_dir",
+            "label": "scrive",
+            "collectionIndex": 23,
+            "artifactIndex": 24
+          },
+          "bends": 4,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "rs-bundle",
+            "from": "report_rs",
+            "to": "vite_report",
+            "label": "include_str!(report.js)",
+            "collectionIndex": 26,
+            "artifactIndex": 27
+          },
+          "bends": 4,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "ws-core",
+            "from": "workspace",
+            "to": "core_lib",
+            "label": "membro",
+            "collectionIndex": 27,
+            "artifactIndex": 28
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "ws-cli",
+            "from": "workspace",
+            "to": "cli_main",
+            "label": "membro",
+            "collectionIndex": 28,
+            "artifactIndex": 29
+          },
+          "bends": 3,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "react_pages → report_ts crosses tauri_lib → core_lib: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "cli_tui → pipeline and cli_run → pipeline cross next to pipeline: move node cli_tui or cli_run so the two reach pipeline from different sides (for example one level with it, one directly above or below it).",
+      "cli_tui → pipeline crosses report_rs → vite_report: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "cli_tui → pipeline crosses workspace → cli_main: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "cli_run → pipeline crosses report_rs → vite_report: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "cli_run → process crosses report_rs → vite_report: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "report_rs → vite_report crosses workspace → core_lib: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "tauri_lib → core_lib needs 3 bends: move node tauri_lib or core_lib so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}

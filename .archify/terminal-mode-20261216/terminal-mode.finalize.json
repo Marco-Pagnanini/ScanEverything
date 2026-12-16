@@ -1,0 +1,1385 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-16T16:50:46.782Z",
+  "specification": {
+    "path": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/candidate.json",
+    "sha256": "62c8639d897a9ba753465e9058606cfaa784be2ef418820fea26bf2bf0bcd274",
+    "bytes": 15806
+  },
+  "artifact": {
+    "path": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.html",
+    "sha256": "8562d3cdd74465a5d204e64baf894b1b7cab147d2681e60da9c44b6172991d4d",
+    "bytes": 1008039
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/Users/marcopagnanini/.nvm/versions/node/v22.14.0/bin/node",
+        "/Users/marcopagnanini/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/candidate.json",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "62c8639d897a9ba753465e9058606cfaa784be2ef418820fea26bf2bf0bcd274",
+          "bytes": 15806
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 711,
+      "command": [
+        "/Users/marcopagnanini/.nvm/versions/node/v22.14.0/bin/node",
+        "/Users/marcopagnanini/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/candidate.json",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "019d2997-9462-43bd-85da-8b15f7787ce1",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/candidate.json",
+        "output": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.html",
+        "specification": {
+          "sha256": "62c8639d897a9ba753465e9058606cfaa784be2ef418820fea26bf2bf0bcd274",
+          "bytes": 15806
+        },
+        "artifact": {
+          "sha256": "8562d3cdd74465a5d204e64baf894b1b7cab147d2681e60da9c44b6172991d4d",
+          "bytes": 1008039
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "https://github.com/Marco-Pagnanini/ScanEverything",
+          "revision": "5dabadcf8e7e367ec23195c6deea38c19f40f81a",
+          "references": 18
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 124,
+      "command": [
+        "/Users/marcopagnanini/.nvm/versions/node/v22.14.0/bin/node",
+        "/Users/marcopagnanini/.claude/skills/archify/bin/archify.mjs",
+        "check",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.html",
+        "artifact": {
+          "sha256": "8562d3cdd74465a5d204e64baf894b1b7cab147d2681e60da9c44b6172991d4d",
+          "bytes": 1008039
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 7,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 5,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 6.469565217391304,
+            "maxBends": 4,
+            "routesOverSuggestedBends": 6,
+            "maxStretch": 1.118,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 16,
+            "minInteriorSegmentPx": 92,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [
+              {
+                "left": {
+                  "id": "pages-report",
+                  "from": "react_pages",
+                  "to": "report_ts",
+                  "label": "buildReport()",
+                  "collectionIndex": 2,
+                  "artifactIndex": 3
+                },
+                "right": {
+                  "id": "tauri-core",
+                  "from": "tauri_lib",
+                  "to": "core_lib",
+                  "label": "use scaneverything_core",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "point": [
+                  147.5,
+                  314
+                ]
+              },
+              {
+                "left": {
+                  "id": "tui-core",
+                  "from": "cli_tui",
+                  "to": "pipeline",
+                  "label": "list_tools · check_tools",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "right": {
+                  "id": "run-core",
+                  "from": "cli_run",
+                  "to": "pipeline",
+                  "label": "scan(closure → mpsc)",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "point": [
+                  827,
+                  618
+                ],
+                "sharedNode": "pipeline"
+              },
+              {
+                "left": {
+                  "id": "tui-core",
+                  "from": "cli_tui",
+                  "to": "pipeline",
+                  "label": "list_tools · check_tools",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "right": {
+                  "id": "rs-bundle",
+                  "from": "report_rs",
+                  "to": "vite_report",
+                  "label": "include_str!(report.js)",
+                  "collectionIndex": 26,
+                  "artifactIndex": 27
+                },
+                "point": [
+                  554,
+                  676
+                ]
+              },
+              {
+                "left": {
+                  "id": "tui-core",
+                  "from": "cli_tui",
+                  "to": "pipeline",
+                  "label": "list_tools · check_tools",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "right": {
+                  "id": "ws-cli",
+                  "from": "workspace",
+                  "to": "cli_main",
+                  "label": "membro",
+                  "collectionIndex": 28,
+                  "artifactIndex": 29
+                },
+                "point": [
+                  847,
+                  410
+                ]
+              },
+              {
+                "left": {
+                  "id": "run-core",
+                  "from": "cli_run",
+                  "to": "pipeline",
+                  "label": "scan(closure → mpsc)",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "right": {
+                  "id": "rs-bundle",
+                  "from": "report_rs",
+                  "to": "vite_report",
+                  "label": "include_str!(report.js)",
+                  "collectionIndex": 26,
+                  "artifactIndex": 27
+                },
+                "point": [
+                  422.5,
+                  676
+                ]
+              },
+              {
+                "left": {
+                  "id": "run-stop",
+                  "from": "cli_run",
+                  "to": "process",
+                  "label": "Ctrl-C → StopSignal",
+                  "collectionIndex": 12,
+                  "artifactIndex": 13
+                },
+                "right": {
+                  "id": "rs-bundle",
+                  "from": "report_rs",
+                  "to": "vite_report",
+                  "label": "include_str!(report.js)",
+                  "collectionIndex": 26,
+                  "artifactIndex": 27
+                },
+                "point": [
+                  822.6568542494924,
+                  677
+                ]
+              },
+              {
+                "left": {
+                  "id": "rs-bundle",
+                  "from": "report_rs",
+                  "to": "vite_report",
+                  "label": "include_str!(report.js)",
+                  "collectionIndex": 26,
+                  "artifactIndex": 27
+                },
+                "right": {
+                  "id": "ws-core",
+                  "from": "workspace",
+                  "to": "core_lib",
+                  "label": "membro",
+                  "collectionIndex": 27,
+                  "artifactIndex": 28
+                },
+                "point": [
+                  380.15000000000003,
+                  676
+                ]
+              }
+            ],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "tauri-core",
+                  "from": "tauri_lib",
+                  "to": "core_lib",
+                  "label": "use scaneverything_core",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "bends": 3,
+                "stretch": 1.062
+              },
+              {
+                "relationship": {
+                  "id": "tui-core",
+                  "from": "cli_tui",
+                  "to": "pipeline",
+                  "label": "list_tools · check_tools",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "bends": 4,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "report-out",
+                  "from": "report_rs",
+                  "to": "out_dir",
+                  "label": "scrive",
+                  "collectionIndex": 23,
+                  "artifactIndex": 24
+                },
+                "bends": 4,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "rs-bundle",
+                  "from": "report_rs",
+                  "to": "vite_report",
+                  "label": "include_str!(report.js)",
+                  "collectionIndex": 26,
+                  "artifactIndex": 27
+                },
+                "bends": 4,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "ws-core",
+                  "from": "workspace",
+                  "to": "core_lib",
+                  "label": "membro",
+                  "collectionIndex": 27,
+                  "artifactIndex": 28
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "ws-cli",
+                  "from": "workspace",
+                  "to": "cli_main",
+                  "label": "membro",
+                  "collectionIndex": 28,
+                  "artifactIndex": 29
+                },
+                "bends": 3,
+                "stretch": 1
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 80,
+            "emptyTopRatio": 0.064,
+            "occupiedTop": 80,
+            "viewBoxTop": 0,
+            "canvasHeight": 1258,
+            "typicalNodeHeight": 60,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": false,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "vite_report"
+            },
+            "minimumSourceTextPx": 8,
+            "minimumProjectedTextPx": 6.469565217391304,
+            "semanticTextCount": 85
+          },
+          "issues": [
+            {
+              "severity": "info",
+              "code": "composition/label-arrowhead-mask",
+              "label": "invoke IPC",
+              "labelRelationship": {
+                "id": "api-tauri",
+                "from": "api_ts",
+                "to": "tauri_lib",
+                "label": "invoke IPC",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "api-tauri",
+                "from": "api_ts",
+                "to": "tauri_lib",
+                "label": "invoke IPC",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "labelRect": {
+                "x": 531,
+                "y": 240,
+                "width": 58,
+                "height": 14
+              },
+              "detail": "Label \"invoke IPC\" covers an arrowhead of relationship id \"api-tauri\" (\"api_ts\" -> \"tauri_lib\")."
+            },
+            {
+              "severity": "info",
+              "code": "composition/label-route-ownership",
+              "label": "list_tools · check_tools",
+              "labelRelationship": {
+                "id": "tui-core",
+                "from": "cli_tui",
+                "to": "pipeline",
+                "label": "list_tools · check_tools",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "otherRelationship": {
+                "id": "tcargo-ws",
+                "from": "tauri_cargo",
+                "to": "workspace",
+                "label": "membro",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "ownClearance": 6,
+              "otherClearance": 5.3,
+              "labelRect": {
+                "x": 695.8,
+                "y": 462.3,
+                "width": 125.2,
+                "height": 14
+              },
+              "detail": "Label \"list_tools · check_tools\" is closer to relationship id \"tcargo-ws\" (\"tauri_cargo\" -> \"workspace\") than to its own route."
+            },
+            {
+              "severity": "info",
+              "code": "composition/label-route-ownership",
+              "label": "Ctrl-C → StopSignal",
+              "labelRelationship": {
+                "id": "run-stop",
+                "from": "cli_run",
+                "to": "process",
+                "label": "Ctrl-C → StopSignal",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "otherRelationship": {
+                "id": "rs-bundle",
+                "from": "report_rs",
+                "to": "vite_report",
+                "label": "include_str!(report.js)",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "ownClearance": 6,
+              "otherClearance": 5,
+              "labelRect": {
+                "x": 798.4,
+                "y": 657,
+                "width": 101.2,
+                "height": 14
+              },
+              "detail": "Label \"Ctrl-C → StopSignal\" is closer to relationship id \"rs-bundle\" (\"report_rs\" -> \"vite_report\") than to its own route."
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "019d2997-9462-43bd-85da-8b15f7787ce1"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 3080,
+      "command": [
+        "/Users/marcopagnanini/.nvm/versions/node/v22.14.0/bin/node",
+        "/Users/marcopagnanini/.claude/skills/archify/bin/archify.mjs",
+        "browser-check",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "019d2997-9462-43bd-85da-8b15f7787ce1",
+        "artifact": {
+          "path": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.html",
+          "sha256": "8562d3cdd74465a5d204e64baf894b1b7cab147d2681e60da9c44b6172991d4d",
+          "bytes": 1008039
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1323,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1109,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1389,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1109,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1389,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1109,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1407,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1129,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1323,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1109,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1389,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1109,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1389,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1109,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1407,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1129,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1323,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1109,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1389,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1109,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1389,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1109,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1407,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 1129,
+              "diagramWidth": 1079,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1180,
+                "cardsPx": 0,
+                "viewBoxHeight": 1258
+              },
+              "viewBoxWidth": 1150,
+              "minimumProjectedNodeTextPx": 7.506086956521739,
+              "minimumProjectedNonEdgeTextPx": 7.506086956521739,
+              "minimumProjectedEdgeTextPx": 7.506086956521739,
+              "minimumProjectedNodeText": "NUOVO · bundle IIFE → dist-report/report.js",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "vite_report"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "terminal-mode.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.finalize.json",
+    "summaryReceipt": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.finalize-summary.json",
+    "browserCheckReceipt": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/terminal-mode.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "5dabadcf8e7e367ec23195c6deea38c19f40f81a",
+    "count": 18
+  },
+  "codeAnalysisOffer": {
+    "action": "offer-code-analysis",
+    "reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
+    "instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
+    "dependencies": "installed",
+    "diagramButton": true,
+    "quality": "showcase",
+    "start": {
+      "argv": [
+        "/Users/marcopagnanini/.nvm/versions/node/v22.14.0/bin/node",
+        "/Users/marcopagnanini/.claude/skills/archify/bin/archify.mjs",
+        "start",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything",
+        "--ir",
+        "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/terminal-mode-20261216/candidate.json",
+        "--quality",
+        "showcase"
+      ]
+    },
+    "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
+  },
+  "finishedAt": "2026-12-16T16:50:50.902Z",
+  "durationMs": 4119,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-16T09:44:51.781Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}
