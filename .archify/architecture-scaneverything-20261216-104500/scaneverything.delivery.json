@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "971d5233-d31e-4f0d-a634-29b58f4bf15f",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/architecture-scaneverything-20261216-104500/candidate.json",
+  "output": "/Users/marcopagnanini/code/Security/rev_1/ScanEverything/.archify/architecture-scaneverything-20261216-104500/scaneverything.html",
+  "specification": {
+    "sha256": "c324d219432a032ae868ee9ca9be42906b6259924946d82891371879bc966649",
+    "bytes": 6470
+  },
+  "artifact": {
+    "sha256": "434e2c7f16326df4010a12404802b126e69444b4c620c49b6cc68c8fe0529d94",
+    "bytes": 974435
+  }
+}

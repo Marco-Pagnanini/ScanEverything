@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Finding } from "../../bindings/Finding";
 import { Button, Icon, Tag, cx } from "../base";
 import { cveUrl, cweUrl, whereOf, type FindingGroup } from "../../lib/findings";
+import { scoreTone, simpleName, type Protection } from "../../lib/mutation";
 import { SeverityBadge } from "./SeverityBadge";
 import "./FindingList.css";
 
@@ -10,10 +11,12 @@ type Props = {
     grouped: boolean;
     confirmed: Set<Finding>;
     dimQuality: boolean;
+    /** PIT result for a finding's class; absent before the first PIT run */
+    protection?: (finding: Finding) => Protection | null;
     onOpenUrl: (url: string) => void;
 };
 
-export function FindingList({ groups, grouped, confirmed, dimQuality, onOpenUrl }: Props) {
+export function FindingList({ groups, grouped, confirmed, dimQuality, protection, onOpenUrl }: Props) {
     const [closed, setClosed] = useState<string[]>([]);
     const [openRow, setOpenRow] = useState<string | null>(null);
 
@@ -45,6 +48,7 @@ export function FindingList({ groups, grouped, confirmed, dimQuality, onOpenUrl 
                                         finding={finding}
                                         open={openRow === id}
                                         confirmed={confirmed.has(finding)}
+                                        protection={protection?.(finding) ?? null}
                                         dim={dimQuality && !finding.security}
                                         onToggle={() => setOpenRow(openRow === id ? null : id)}
                                         onOpenUrl={onOpenUrl}
@@ -62,12 +66,13 @@ type RowProps = {
     finding: Finding;
     open: boolean;
     confirmed: boolean;
+    protection: Protection | null;
     dim: boolean;
     onToggle: () => void;
     onOpenUrl: (url: string) => void;
 };
 
-function FindingRow({ finding: f, open, confirmed, dim, onToggle, onOpenUrl }: RowProps) {
+function FindingRow({ finding: f, open, confirmed, protection: p, dim, onToggle, onOpenUrl }: RowProps) {
     const where = whereOf(f);
     const cwe = f.cwe ? cweUrl(f.cwe) : null;
 
@@ -84,6 +89,16 @@ function FindingRow({ finding: f, open, confirmed, dim, onToggle, onOpenUrl }: R
                         {confirmed && (
                             <Tag tone="success" icon="check" title="A dynamic tool or an AI agent triggered it: same CWE, file and line">
                                 Confirmed
+                            </Tag>
+                        )}
+                        {p && (
+                            <Tag tone={scoreTone(p.score)} title={`PIT mutation score of ${simpleName(p.class)}: ${p.killed} of ${p.mutants} changes caught by the tests`}>
+                                PIT {p.score ?? "—"}%
+                            </Tag>
+                        )}
+                        {p?.line === "weak" && (
+                            <Tag tone="danger" icon="alert" title="PIT changed this line and no test noticed, or no test runs it">
+                                Tests miss this line
                             </Tag>
                         )}
                     </span>
@@ -108,6 +123,19 @@ function FindingRow({ finding: f, open, confirmed, dim, onToggle, onOpenUrl }: R
                                         : f.kind === "agent"
                                           ? "An AI agent exploited it on the running app"
                                           : "Confirmed: a dynamic tool or an AI agent triggered it at the same CWE, file and line"}
+                                </dd>
+                            </>
+                        )}
+                        {p && (
+                            <>
+                                <dt>Tests</dt>
+                                <dd>
+                                    {simpleName(p.class)}: PIT score {p.score ?? "—"}%, {p.killed} of {p.mutants} changes caught.{" "}
+                                    {p.line === "weak"
+                                        ? "On this line PIT made a change no test noticed."
+                                        : p.line === "guarded"
+                                          ? "The tests catch every change PIT made on this line."
+                                          : "PIT changed nothing on this line."}
                                 </dd>
                             </>
                         )}

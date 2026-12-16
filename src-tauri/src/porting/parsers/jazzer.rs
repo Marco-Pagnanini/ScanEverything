@@ -73,6 +73,7 @@ fn finding_of(trace: &str) -> Option<Finding> {
         package: None,
         description: (!details.is_empty()).then(|| details.join("\n")),
         kind: ToolKind::Dynamic,
+        flow: Vec::new(),
     })
 }
 

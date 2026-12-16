@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_FILTERS, applyFilters, confirmed, groupFindings, severityCounts, whereOf } from "../src/lib/findings.ts";
+import { DEFAULT_FILTERS, applyFilters, confirmed, groupFindings, severityCounts, toggleSeverity, whereOf } from "../src/lib/findings.ts";
 import { applyEvent, clock } from "../src/lib/progress.ts";
+import { classOf, classesCsv, csvField, findingClasses, mutantsCsv, protectionOf } from "../src/lib/mutation.ts";
 import { readiness, runBlocker, shortPath, supportSteps } from "../src/lib/tools.ts";
 
 const finding = (over: object) => ({
@@ -53,10 +54,18 @@ test("security only hides quality findings", () => {
 });
 
 test("severity, tool and search filters combine", () => {
-    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severity: "high" }).length, 2);
-    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severity: "high", tools: ["semgrep oss"] }).length, 1);
+    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severities: ["high"] }).length, 2);
+    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severities: ["high"], tools: ["semgrep oss"] }).length, 1);
     assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, query: "cve-2021" }).length, 1);
-    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severity: "low" }, true).length, 4);
+    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severities: ["low"] }, true).length, 4);
+    assert.equal(applyFilters(findings, { ...DEFAULT_FILTERS, severities: ["critical", "high"] }).length, 3);
+});
+
+test("severity toggles keep order and all four on means no filter", () => {
+    assert.deepEqual(toggleSeverity([], "low"), ["low"]);
+    assert.deepEqual(toggleSeverity(["low"], "critical"), ["critical", "low"]);
+    assert.deepEqual(toggleSeverity(["critical", "low"], "low"), ["critical"]);
+    assert.deepEqual(toggleSeverity(["critical", "high", "medium"], "low"), []);
 });
 
 test("a dynamic finding confirms static ones with the same CWE, file and line", () => {
@@ -140,4 +149,66 @@ test("durations read as minutes and seconds", () => {
 test("long paths keep their end", () => {
     assert.equal(shortPath("/a/b", 34), "/a/b");
     assert.equal(shortPath("/Users/dev/code/Security/samples/vulnapp", 20), "…/samples/vulnapp");
+});
+
+test("finding files name the classes PIT mutates", () => {
+    assert.equal(classOf("com/example/vulnapp/VulnerableService.java"), "com.example.vulnapp.VulnerableService");
+    assert.equal(classOf("/home/dev/shop/src/main/java/com/shop/Cart.java"), "com.shop.Cart");
+    assert.equal(classOf("src/test/java/com/shop/CartTest.java"), null);
+    assert.equal(classOf("pom.xml"), null);
+    assert.equal(classOf("/abs/Cart.java"), null);
+    assert.deepEqual(findingClasses(findings), ["com.example.Service"]);
+});
+
+const mutant = (over: object) => ({
+    class: "com.example.Service",
+    method: "find",
+    line: 23,
+    mutator: "Negate conditionals",
+    description: "negated conditional",
+    status: "killed",
+    detected: true,
+    killingTest: "ServiceTest.find()",
+    originalLine: "if (a == b) {",
+    mutatedLine: "if (a != b) {",
+    ...over,
+});
+
+const pit = {
+    mutants: 3, killed: 1, survived: 1, noCoverage: 1, other: 0, score: 33, testStrength: 50,
+    classes: [{ class: "com.example.Service", mutants: 3, killed: 1, survived: 1, noCoverage: 1, score: 33 }],
+    list: [
+        mutant({ status: "survived", detected: false, killingTest: null }),
+        mutant({ line: 39 }),
+        mutant({ line: 40, status: "noCoverage", detected: false, killingTest: null, mutatedLine: "" }),
+    ],
+} as never;
+
+test("a finding shows the PIT score of its class and whether its line is guarded", () => {
+    assert.equal(protectionOf(pit, "src/main/java/com/example/Service.java", 23)?.line, "weak");
+    assert.equal(protectionOf(pit, "com/example/Service.java", 39)?.line, "guarded");
+    assert.equal(protectionOf(pit, "com/example/Service.java", 12)?.line, "none");
+    assert.equal(protectionOf(pit, "com/example/Service.java", 12)?.score, 33);
+    assert.equal(protectionOf(pit, "com/example/Other.java", 23), null);
+    assert.equal(protectionOf(pit, null, null), null);
+});
+
+test("CSV fields are quoted for Excel", () => {
+    assert.equal(csvField("plain"), "plain");
+    assert.equal(csvField(42), "42");
+    assert.equal(csvField(null), "");
+    assert.equal(csvField('send(ex, 404, "Not found");'), '"send(ex, 404, ""Not found"");"');
+    assert.equal(csvField("a\nb"), '"a\nb"');
+    assert.equal(csvField("=HYPERLINK(1)"), "'=HYPERLINK(1)");
+    assert.equal(csvField("-1"), "'-1");
+});
+
+test("the mutant CSV has a header, one row per mutant and a BOM", () => {
+    const text = mutantsCsv(pit);
+    assert.ok(text.startsWith("﻿Class;Method;Line;"));
+    const rows = text.trim().split("\r\n");
+    assert.equal(rows.length, 4);
+    assert.equal(rows[1], "com.example.Service;find;23;Negate conditionals;Survived;;negated conditional;if (a == b) {;if (a != b) {");
+    assert.ok(rows[3].endsWith(";(call removed)"));
+    assert.ok(classesCsv(pit).includes("Total;3;1;1;1;33"));
 });

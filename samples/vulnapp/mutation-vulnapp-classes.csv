@@ -1,0 +1,4 @@
+﻿Class;Mutants;Killed;Survived;No coverage;Score %
+com.example.vulnapp.WebApp;22;0;0;22;0
+com.example.vulnapp.VulnerableService;8;6;1;1;75
+Total;30;6;1;23;20

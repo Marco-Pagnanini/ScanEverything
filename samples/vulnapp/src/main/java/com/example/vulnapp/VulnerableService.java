@@ -38,4 +38,9 @@ public class VulnerableService {
     public byte[] hashPassword(String password) throws NoSuchAlgorithmException {
         return MessageDigest.getInstance("MD5").digest(password.getBytes());
     }
+
+    // Blocco del login dopo troppi tentativi: i test non provano il valore al confine (serve a PIT)
+    public boolean tooManyAttempts(int attempts) {
+        return attempts >= 5;
+    }
 }

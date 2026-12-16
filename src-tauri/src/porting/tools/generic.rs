@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use crate::porting::finding::Finding;
 use crate::porting::manifest::{OutputFormat, ToolKind, ToolManifest, expand, expand_all};
-use crate::porting::parsers::jacoco::parse_jacoco_coverage;
+use crate::porting::parsers::jacoco::{PackageCoverage, parse_jacoco_coverage, parse_jacoco_packages};
 use crate::porting::parsers::jazzer::parse_jazzer_findings;
 use crate::porting::parsers::sarif::parse_sarif_to_finding;
 use crate::porting::parsers::strix::parse_strix_findings;
@@ -53,6 +53,8 @@ pub fn check(manifest: &ToolManifest, vars: &HashMap<String, String>) -> Vec<Too
 pub struct Analysis {
     pub findings: Vec<Finding>,
     pub metric: Option<String>,
+    /// JaCoCo only: coverage by package
+    pub coverage: Vec<PackageCoverage>,
 }
 
 pub fn analyze(
@@ -93,10 +95,14 @@ pub fn analyze(
     })?;
 
     let mut analysis = match manifest.output.format {
-        OutputFormat::Sarif => Analysis { findings: parse_sarif_to_finding(&text)?, metric: None },
-        OutputFormat::Strix => Analysis { findings: parse_strix_findings(&text)?, metric: None },
-        OutputFormat::JacocoXml => Analysis { findings: Vec::new(), metric: Some(parse_jacoco_coverage(&text)?) },
-        OutputFormat::Jazzer => Analysis { findings: parse_jazzer_findings(&text)?, metric: None },
+        OutputFormat::Sarif => Analysis { findings: parse_sarif_to_finding(&text)?, ..Default::default() },
+        OutputFormat::Strix => Analysis { findings: parse_strix_findings(&text)?, ..Default::default() },
+        OutputFormat::JacocoXml => Analysis {
+            findings: Vec::new(),
+            metric: Some(parse_jacoco_coverage(&text)?),
+            coverage: parse_jacoco_packages(&text)?,
+        },
+        OutputFormat::Jazzer => Analysis { findings: parse_jazzer_findings(&text)?, ..Default::default() },
     };
     for finding in &mut analysis.findings {
         finding.kind = manifest.kind;

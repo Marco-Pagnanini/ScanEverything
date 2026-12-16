@@ -2,7 +2,7 @@ import { Segmented as AntSegmented } from "antd";
 
 type Props<T extends string> = {
     label: string;
-    options: { value: T; label: string }[];
+    options: { value: T; label: string; disabled?: boolean }[];
     value: T;
     onChange: (value: T) => void;
 };

@@ -10,6 +10,8 @@ use tauri::ipc::Channel;
 use porting::pipeline::{self, ScanEvent, ScanReport, ToolCatalog};
 use porting::process::{StopSignal, ToolCheck};
 use porting::manifest::TEMPLATE;
+use porting::mutation::{self, MutationScope};
+use porting::parsers::pit::MutationReport;
 use porting::settings::{Settings, load_settings, save_settings as write_settings, settings_path};
 use porting::tools::app::AppTarget;
 
@@ -59,6 +61,37 @@ async fn scan_project(
     .map_err(|e| format!("Internal error: {e}"))
 }
 
+/// PIT mutation testing, apart from the scan; Stop goes through cancel_scan too.
+#[tauri::command]
+async fn run_mutation(input: String, scope: MutationScope, stop: State<'_, StopSignal>) -> Result<MutationReport, String> {
+    let stop = stop.inner().clone();
+    stop.reset();
+    tauri::async_runtime::spawn_blocking(move || mutation::run(Path::new(&input), &scope, &stop))
+        .await
+        .map_err(|e| format!("Internal error: {e}"))?
+}
+
+/// Lines of a project file for the report's code listings; refuses files outside the project.
+#[tauri::command]
+fn read_lines(root: String, file: String, from: u32, to: u32) -> Result<porting::source::SourceLines, String> {
+    porting::source::read_lines(Path::new(&root), &file, from, to)
+}
+
+/// Writes a file the user picked in the save dialog, e.g. the mutation CSV.
+#[tauri::command]
+fn save_text(path: String, text: String) -> Result<(), String> {
+    std::fs::write(&path, text).map_err(|e| format!("Cannot write {path}: {e}"))
+}
+
+/// Report as PDF at the path picked in the save dialog, printed by a local Chromium browser;
+/// without one, the HTML is saved next to it and opened in the default browser.
+#[tauri::command]
+async fn export_pdf(html: String, path: String) -> Result<porting::pdf::PdfExport, String> {
+    tauri::async_runtime::spawn_blocking(move || porting::pdf::export_pdf(&html, Path::new(&path)))
+        .await
+        .map_err(|e| format!("Internal error: {e}"))?
+}
+
 #[tauri::command]
 fn cancel_scan(stop: State<'_, StopSignal>) {
     stop.stop();
@@ -101,6 +134,10 @@ pub fn run() {
             check_tools,
             scan_project,
             cancel_scan,
+            run_mutation,
+            save_text,
+            export_pdf,
+            read_lines,
             manifest_template,
             validate_tool,
             save_tool,

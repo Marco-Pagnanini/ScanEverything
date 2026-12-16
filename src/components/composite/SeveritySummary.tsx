@@ -1,15 +1,16 @@
 import type { CSSProperties } from "react";
 import type { Severity } from "../../bindings/Severity";
 import { Icon, cx, toneColor } from "../base";
-import { SEVERITIES } from "../../lib/findings";
+import { SEVERITIES, toggleSeverity } from "../../lib/findings";
 import { SEVERITY_LABEL } from "./SeverityBadge";
 import "./SeveritySummary.css";
 
 type Props = {
     counts: Record<Severity, number>;
     scope: string;
-    active: Severity | null;
-    onPick: (severity: Severity | null) => void;
+    /** Severities turned on; empty means all */
+    active: Severity[];
+    onPick: (severities: Severity[]) => void;
 };
 
 export function SeveritySummary({ counts, scope, active, onPick }: Props) {
@@ -31,10 +32,10 @@ export function SeveritySummary({ counts, scope, active, onPick }: Props) {
                 {SEVERITIES.map((s) => (
                     <button
                         key={s}
-                        className={cx("se-summary__level", active === s && "is-active", active !== null && active !== s && "is-dim")}
+                        className={cx("se-summary__level", active.includes(s) && "is-active", active.length > 0 && !active.includes(s) && "is-dim")}
                         style={{ "--tone": toneColor(s) } as CSSProperties}
-                        aria-pressed={active === s}
-                        onClick={() => onPick(active === s ? null : s)}
+                        aria-pressed={active.includes(s)}
+                        onClick={() => onPick(toggleSeverity(active, s))}
                     >
                         <span className="se-summary__count se-num">{counts[s]}</span>
                         <span className="se-summary__name">

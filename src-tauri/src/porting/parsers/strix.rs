@@ -82,6 +82,7 @@ fn finding_of(v: Vulnerability) -> Finding {
         package: None,
         description: (!description.is_empty()).then(|| description.join("\n\n")),
         kind: ToolKind::Agent,
+        flow: Vec::new(),
     }
 }
 

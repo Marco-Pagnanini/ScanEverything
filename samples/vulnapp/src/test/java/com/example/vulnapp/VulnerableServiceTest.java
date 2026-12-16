@@ -53,4 +53,11 @@ class VulnerableServiceTest {
     void md5DaSedici() throws Exception {
         assertEquals(16, service.hashPassword("secret").length);
     }
+
+    // Di proposito non prova 5: PIT mostra che cambiare >= in > passa inosservato
+    @Test
+    void bloccaDopoTroppiTentativi() {
+        assertTrue(service.tooManyAttempts(10));
+        assertFalse(service.tooManyAttempts(1));
+    }
 }

@@ -10,6 +10,7 @@ use crate::porting::manifest::{
 use crate::porting::process::{StopSignal, ToolCheck};
 use crate::porting::tools::app::{self, AppTarget};
 use crate::porting::tools::generic::Analysis;
+use crate::porting::parsers::jacoco::PackageCoverage;
 use crate::porting::tools::{generic, maven};
 
 /*
@@ -33,6 +34,8 @@ pub struct StepResult {
     pub findings: usize,
     pub metric: Option<String>,
     pub detail: Option<String>,
+    /// Line and branch coverage by package, from JaCoCo; empty for other steps
+    pub coverage: Vec<PackageCoverage>,
 }
 
 #[derive(Debug, Serialize, TS)]
@@ -57,6 +60,7 @@ impl ScanReport {
             findings: analysis.findings.len(),
             metric: analysis.metric,
             detail: None,
+            coverage: analysis.coverage,
         });
         self.findings.extend(analysis.findings);
     }
@@ -68,6 +72,7 @@ impl ScanReport {
             findings: 0,
             metric: None,
             detail: Some(error),
+            coverage: Vec::new(),
         });
     }
 
@@ -78,6 +83,7 @@ impl ScanReport {
             findings: 0,
             metric: None,
             detail: Some(reason.to_string()),
+            coverage: Vec::new(),
         });
     }
 }
@@ -155,6 +161,8 @@ pub struct ToolInfo {
     /// Variables the tool needs, such as an API key, that Settings can hold
     pub env: Vec<String>,
     pub source: Option<String>,
+    /// The command the manifest runs, placeholders such as {out} left as written
+    pub command: String,
 }
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
@@ -184,6 +192,7 @@ pub fn list_tools() -> ToolCatalog {
             output: m.output.format,
             env: m.check.env,
             source: m.source.map(|path| path.display().to_string()),
+            command: command_line(&m.run.program, &m.run.args),
         })
         .collect();
 
@@ -193,6 +202,15 @@ pub fn list_tools() -> ToolCatalog {
         errors: loaded.errors,
 
     }
+}
+
+/// "semgrep scan --config p/java ...": arguments with spaces in quotes.
+fn command_line(program: &str, args: &[String]) -> String {
+    std::iter::once(program)
+        .chain(args.iter().map(String::as_str))
+        .map(|a| if a.contains(' ') { format!("\"{a}\"") } else { a.to_string() })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 pub fn validate_tool(text: &str) -> Result<Vec<String>, String> {

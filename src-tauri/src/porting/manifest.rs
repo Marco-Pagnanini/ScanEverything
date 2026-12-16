@@ -88,6 +88,7 @@ pub fn builtin_manifests() -> Vec<ToolManifest> {
     [
         include_str!("../../manifests/spotbugs.toml"),
         include_str!("../../manifests/dependency-check.toml"),
+        include_str!("../../manifests/codeql.toml"),
         include_str!("../../manifests/jacoco.toml"),
         include_str!("../../manifests/jazzer.toml"),
         include_str!("../../manifests/zap.toml"),
@@ -399,13 +400,13 @@ mod tests {
     #[test]
     fn manifest_inclusi() {
         let ids: Vec<String> = builtin_manifests().into_iter().map(|m| m.id).collect();
-        assert_eq!(ids, ["spotbugs", "dependency-check", "jacoco", "jazzer", "zap", "strix"]);
+        assert_eq!(ids, ["spotbugs", "dependency-check", "codeql", "jacoco", "jazzer", "zap", "strix"]);
     }
 
         #[test]
     fn cartella_utente_mancante() {
         let loaded = load_user_manifests(Path::new("/cartella/che/non/esiste"));
-        assert_eq!(loaded.manifests.len(), 6);
+        assert_eq!(loaded.manifests.len(), 7);
         assert!(loaded.errors.is_empty());
     }
 
@@ -424,7 +425,7 @@ mod tests {
 
         let loaded = load_user_manifests(&dir);
         let ids: Vec<&str> = loaded.manifests.iter().map(|m| m.id.as_str()).collect();
-        assert_eq!(ids, ["spotbugs", "dependency-check", "jacoco", "jazzer", "zap", "strix", "semgrep"]);
+        assert_eq!(ids, ["spotbugs", "dependency-check", "codeql", "jacoco", "jazzer", "zap", "strix", "semgrep"]);
         assert_eq!(loaded.manifests[0].name, "SpotBugs custom");
         assert!(loaded.manifests[0].source.is_some());
         assert!(loaded.manifests[1].source.is_none());

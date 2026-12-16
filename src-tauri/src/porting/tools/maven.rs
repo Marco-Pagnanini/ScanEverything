@@ -7,7 +7,7 @@ pub fn check() -> ToolCheck {
         check_tool("maven", "Maven", "mvn", &["-version"])
 }
 
-fn mvn(project: &Path, args: &[&str], stop: &StopSignal) -> Result<(), String> {
+pub fn mvn(project: &Path, args: &[&str], stop: &StopSignal) -> Result<(), String> {
     if !project.join("pom.xml").is_file() {
         return Err(format!("No pom.xml in {}", project.display()));
     }
