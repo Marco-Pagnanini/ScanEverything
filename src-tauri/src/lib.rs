@@ -1,4 +1,4 @@
-mod porting;
+use scaneverything_core::porting;
 
 use std::path::Path;
 
@@ -87,9 +87,14 @@ fn save_text(path: String, text: String) -> Result<(), String> {
 /// without one, the HTML is saved next to it and opened in the default browser.
 #[tauri::command]
 async fn export_pdf(html: String, path: String) -> Result<porting::pdf::PdfExport, String> {
-    tauri::async_runtime::spawn_blocking(move || porting::pdf::export_pdf(&html, Path::new(&path)))
+    let export = tauri::async_runtime::spawn_blocking(move || porting::pdf::export_pdf(&html, Path::new(&path)))
         .await
-        .map_err(|e| format!("Internal error: {e}"))?
+        .map_err(|e| format!("Internal error: {e}"))??;
+    if export.browser.is_none() {
+        tauri_plugin_opener::open_path(&export.path, None::<&str>)
+            .map_err(|e| format!("Saved {} but cannot open it: {e}", export.path))?;
+    }
+    Ok(export)
 }
 
 #[tauri::command]

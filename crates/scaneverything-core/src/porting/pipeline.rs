@@ -468,7 +468,7 @@ mod tests {
     #[test]
     #[ignore = "runs Maven and the tests of samples/vulnapp"]
     fn jacoco_misura_vulnapp() {
-        let vulnapp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../samples/vulnapp");
+        let vulnapp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/vulnapp");
         let report = scan_quietly(&vulnapp, &["jacoco".to_string()]);
         let step = &report.steps[0];
         assert_eq!(step.status, StepStatus::Ok, "{:?}", step.detail);
@@ -479,7 +479,7 @@ mod tests {
     #[test]
     #[ignore = "starts the vulnapp WebApp and attacks it with ZAP for a few minutes"]
     fn zap_attacca_la_webapp_di_vulnapp() {
-        let vulnapp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../samples/vulnapp");
+        let vulnapp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/vulnapp");
         let app = AppTarget {
             url: "http://localhost:8099".to_string(),
             start: "mvn -q compile exec:java -Dexec.mainClass=com.example.vulnapp.WebApp".to_string(),
@@ -500,7 +500,7 @@ mod tests {
     #[test]
     #[ignore = "runs Maven and fuzzes samples/vulnapp"]
     fn jazzer_fa_scattare_la_sql_injection() {
-        let vulnapp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../samples/vulnapp");
+        let vulnapp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/vulnapp");
         let report = scan_quietly(&vulnapp, &["jazzer".to_string()]);
         assert_eq!(report.steps[0].status, StepStatus::Ok, "{:?}", report.steps[0].detail);
         let f = &report.findings[0];

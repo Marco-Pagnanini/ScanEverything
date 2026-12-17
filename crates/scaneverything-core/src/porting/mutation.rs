@@ -361,7 +361,7 @@ mod tests {
     #[test]
     #[ignore]
     fn pit_su_vulnapp() {
-        let vulnapp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../samples/vulnapp");
+        let vulnapp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/vulnapp");
         let report = run(&vulnapp, &MutationScope::Project, &StopSignal::default()).unwrap();
         println!(
             "mutants {} killed {} survived {} no coverage {} score {:?} strength {:?}",

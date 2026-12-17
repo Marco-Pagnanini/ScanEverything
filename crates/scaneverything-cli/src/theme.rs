@@ -10,6 +10,8 @@ const STOPS: [(f32, f32, f32); 3] = [
 ];
 
 pub const EYE: Rgb = (0xf7, 0xf7, 0xf8);
+/// Pink from the middle of the gradient: prompt caret, list pointer, selected marks.
+pub const ACCENT: ratatui::style::Color = ratatui::style::Color::Rgb(0xf2, 0xa6, 0xd2);
 
 /// Gradient color at `pos`, from 0 (blue) to 1 (magenta).
 pub fn color_at(pos: f32) -> Rgb {

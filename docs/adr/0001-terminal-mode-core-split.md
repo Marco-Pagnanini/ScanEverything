@@ -1,6 +1,6 @@
 # ADR 0001: Terminal mode through a shared core crate
 
-**Status:** Proposed
+**Status:** Accepted (core split done 2026-12-16)
 **Date:** 2026-12-16
 **Deciders:** Marco
 **Code read at:** `5dabadc` (Implement PIT test)
@@ -147,9 +147,9 @@ browser or without Node in the toolchain; C does not block it (ReportData is the
 | **Total** | **~2.5–4 days** |
 
 ## Action items
-1. [ ] Create the workspace and move `porting/` (git mv, keep history); `cargo test -p scaneverything-core`.
+1. [x] Create the workspace and move `porting/` (git mv, keep history); `cargo test -p scaneverything-core`.
 2. [ ] Slim `src-tauri/src/lib.rs`; check `npm run tauri dev` still works.
-3. [ ] `report-entry.ts` + `vite.report.config.ts` + `core::report`.
+3. [x] `report-entry.ts` + `vite.report.config.ts` + `core::report`.
 4. [ ] CLI non-interactive mode.
 5. [ ] TUI.
 

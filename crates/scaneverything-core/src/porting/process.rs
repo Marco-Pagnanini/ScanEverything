@@ -174,7 +174,11 @@ pub fn check_tool(tool: &str, name: &str, program: &str, args: &[&str]) -> ToolC
             tool: tool.to_string(),
             name: name.to_string(),
             ok: false,
-            detail: format!("{program} answered with exit code {:?}", out.code),
+            // The tool's last line says why (e.g. ZAP: home folder in use by an open ZAP window).
+            detail: match last_lines(if out.stderr.trim().is_empty() { &out.stdout } else { &out.stderr }, 1).trim() {
+                "" => format!("{program} answered with exit code {:?}", out.code),
+                why => format!("{program} answered with exit code {:?}: {why}", out.code),
+            },
         },
         Err(e) => ToolCheck {
             tool: tool.to_string(),

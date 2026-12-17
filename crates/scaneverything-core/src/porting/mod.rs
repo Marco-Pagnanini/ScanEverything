@@ -5,6 +5,7 @@ pub mod parsers;
 pub mod pdf;
 pub mod pipeline;
 pub mod process;
+pub mod report;
 pub mod settings;
 pub mod source;
 pub mod tools;

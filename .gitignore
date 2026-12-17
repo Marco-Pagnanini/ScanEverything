@@ -23,5 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 
-# terminal mode crate
-crates/*/target
+# Cargo workspace build output (shared by src-tauri and crates/)
+/target/
+
+# CLI scan output, written next to each scanned project
+scaneverything-report/

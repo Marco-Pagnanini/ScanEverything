@@ -10,3 +10,5 @@ path = "src/main.rs"
 
 [dependencies]
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+scaneverything-core = { path = "../scaneverything-core" }
+serde_json = "1"

@@ -141,7 +141,8 @@ fn print_with(browser: &Path, html: &str, pdf: &Path) -> Result<(), String> {
     result
 }
 
-/// Writes the report as PDF at `path`; falls back to `path` with .html, opened in the default browser.
+/// Writes the report as PDF at `path`; falls back to `path` with .html (`browser: None`),
+/// which the caller shows: the Tauri app opens it, the CLI prints the path.
 pub fn export_pdf(html: &str, path: &Path) -> Result<PdfExport, String> {
     let reason = match find_browser() {
         Some((name, exe)) => match print_with(&exe, html, path) {
@@ -154,7 +155,6 @@ pub fn export_pdf(html: &str, path: &Path) -> Result<PdfExport, String> {
     };
     let page = path.with_extension("html");
     std::fs::write(&page, html).map_err(|e| format!("Cannot write {}: {e}", page.display()))?;
-    tauri_plugin_opener::open_path(&page, None::<&str>).map_err(|e| format!("Saved {} but cannot open it: {e}", page.display()))?;
     Ok(PdfExport { path: page.display().to_string(), browser: None, reason: Some(reason) })
 }
 
