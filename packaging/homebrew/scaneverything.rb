@@ -6,8 +6,8 @@ class Scaneverything < Formula
   desc "Runs Java security scanners on a Maven project and writes the course report"
   homepage "https://github.com/Marco-Pagnanini/ScanEverything"
   url "https://github.com/Marco-Pagnanini/ScanEverything/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "REPLACE_WITH_THE_TARBALL_SHA256"
-  head "https://github.com/Marco-Pagnanini/ScanEverything.git", branch: "main"
+  sha256 "e1566e0e9b117738471dd1b7d027bbf75a614ca7a03946f60f3324846102c63a"
+  head "https://github.com/Marco-Pagnanini/ScanEverything.git", branch: "feat/terminal-mode"
 
   depends_on "rust" => :build
   # The scanners themselves (Maven, SpotBugs, CodeQL, ZAP...) are checked at run time, not installed here.
