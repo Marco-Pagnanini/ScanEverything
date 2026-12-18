@@ -1,3 +1,4 @@
+pub mod cfg;
 pub mod finding;
 pub mod manifest;
 pub mod mutation;
@@ -6,6 +7,7 @@ pub mod pdf;
 pub mod pipeline;
 pub mod process;
 pub mod report;
+pub mod routes;
 pub mod settings;
 pub mod source;
 pub mod tools;

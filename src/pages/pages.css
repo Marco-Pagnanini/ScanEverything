@@ -534,6 +534,12 @@
   font-size: 13px;
 }
 
+.se-export__parts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .se-export__list {
   display: flex;
   flex-direction: column;

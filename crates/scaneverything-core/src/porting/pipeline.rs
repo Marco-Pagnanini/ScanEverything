@@ -3,14 +3,16 @@ use std::path::Path;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::porting::cfg::{self, MethodCfg};
 use crate::porting::finding::Finding;
+use crate::porting::routes::{self, Endpoint};
 use crate::porting::manifest::{
     Need, OutputFormat, ToolKind, ToolManifest, load_user_manifests, save_manifest, user_tools_dir, validate_manifest,
 };
 use crate::porting::process::{StopSignal, ToolCheck};
 use crate::porting::tools::app::{self, AppTarget};
 use crate::porting::tools::generic::Analysis;
-use crate::porting::parsers::jacoco::PackageCoverage;
+use crate::porting::parsers::jacoco::{FileCoverage, PackageCoverage};
 use crate::porting::tools::{generic, maven};
 
 /*
@@ -36,6 +38,10 @@ pub struct StepResult {
     pub detail: Option<String>,
     /// Line and branch coverage by package, from JaCoCo; empty for other steps
     pub coverage: Vec<PackageCoverage>,
+    /// Coverage by source line, from JaCoCo or from the coverage of the Jazzer run; empty for other steps
+    pub lines: Vec<FileCoverage>,
+    /// URLs the tool visited (ZAP); empty for other steps
+    pub urls: Vec<String>,
 }
 
 #[derive(Debug, Serialize, TS)]
@@ -43,6 +49,10 @@ pub struct StepResult {
 pub struct ScanReport {
     pub steps: Vec<StepResult>,
     pub findings: Vec<Finding>,
+    /// Routes the app answers, read from the source; empty for a jar
+    pub endpoints: Vec<Endpoint>,
+    /// Control flow graph and calls of every method, from the compiled classes
+    pub methods: Vec<MethodCfg>,
 }
 
 impl ScanReport {
@@ -50,6 +60,8 @@ impl ScanReport {
         ScanReport {
             steps: Vec::new(),
             findings: Vec::new(),
+            endpoints: Vec::new(),
+            methods: Vec::new(),
         }
     }
 
@@ -61,6 +73,8 @@ impl ScanReport {
             metric: analysis.metric,
             detail: None,
             coverage: analysis.coverage,
+            lines: analysis.lines,
+            urls: analysis.urls,
         });
         self.findings.extend(analysis.findings);
     }
@@ -73,6 +87,8 @@ impl ScanReport {
             metric: None,
             detail: Some(error),
             coverage: Vec::new(),
+            lines: Vec::new(),
+            urls: Vec::new(),
         });
     }
 
@@ -84,6 +100,8 @@ impl ScanReport {
             metric: None,
             detail: Some(reason.to_string()),
             coverage: Vec::new(),
+            lines: Vec::new(),
+            urls: Vec::new(),
         });
     }
 }
@@ -326,6 +344,14 @@ pub fn scan(
 
     drop(running_app);
     let mut report = steps.report;
+    if !jar {
+        report.endpoints = routes::find(input);
+        // compiled by the build or by the tests; javap missing leaves the list empty
+        let classes = input.join("target").join("classes");
+        if classes.is_dir() {
+            report.methods = cfg::methods(&classes, input);
+        }
+    }
     report.findings.sort_by_key(|f| (!f.security, f.severity));
     report
 }

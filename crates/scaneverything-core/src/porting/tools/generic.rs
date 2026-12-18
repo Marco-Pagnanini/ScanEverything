@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use crate::porting::finding::Finding;
 use crate::porting::manifest::{OutputFormat, ToolKind, ToolManifest, expand, expand_all};
-use crate::porting::parsers::jacoco::{PackageCoverage, parse_jacoco_coverage, parse_jacoco_packages};
+use crate::porting::parsers::jacoco::{FileCoverage, PackageCoverage, parse_jacoco_coverage, parse_jacoco_lines, parse_jacoco_packages};
 use crate::porting::parsers::jazzer::parse_jazzer_findings;
 use crate::porting::parsers::sarif::parse_sarif_to_finding;
 use crate::porting::parsers::strix::parse_strix_findings;
@@ -55,6 +55,10 @@ pub struct Analysis {
     pub metric: Option<String>,
     /// JaCoCo only: coverage by package
     pub coverage: Vec<PackageCoverage>,
+    /// Coverage by source line, from the tool's jacoco.xml
+    pub lines: Vec<FileCoverage>,
+    /// URLs the tool visited (ZAP)
+    pub urls: Vec<String>,
 }
 
 pub fn analyze(
@@ -66,12 +70,12 @@ pub fn analyze(
     std::fs::create_dir_all(out_dir)
         .map_err(|e| format!("Cannot create {}: {e}", out_dir.display()))?;
     let output = out_dir.join(&manifest.output.file);
+    let extra = |file: &Option<String>| file.as_ref().map(|f| out_dir.join(f));
+    let (coverage_file, urls_file) = (extra(&manifest.output.coverage), extra(&manifest.output.urls));
     // An old result must not pass for a new one
-    let _ = if output.is_dir() {
-        std::fs::remove_dir_all(&output)
-    } else {
-        std::fs::remove_file(&output)
-    };
+    for old in std::iter::once(&output).chain(coverage_file.iter()).chain(urls_file.iter()) {
+        let _ = if old.is_dir() { std::fs::remove_dir_all(old) } else { std::fs::remove_file(old) };
+    }
 
     let args = expand_all(&manifest.run.args, vars)?;
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -101,9 +105,19 @@ pub fn analyze(
             findings: Vec::new(),
             metric: Some(parse_jacoco_coverage(&text)?),
             coverage: parse_jacoco_packages(&text)?,
+            lines: parse_jacoco_lines(&text)?,
+            ..Default::default()
         },
         OutputFormat::Jazzer => Analysis { findings: parse_jazzer_findings(&text)?, ..Default::default() },
     };
+    // The extra outputs are optional: a run that did not write them still has its findings
+    if let Some(text) = coverage_file.and_then(|f| std::fs::read_to_string(f).ok()) {
+        analysis.coverage = parse_jacoco_packages(&text)?;
+        analysis.lines = parse_jacoco_lines(&text)?;
+    }
+    if let Some(text) = urls_file.and_then(|f| std::fs::read_to_string(f).ok()) {
+        analysis.urls = text.lines().map(str::trim).filter(|l| l.starts_with("http")).map(String::from).collect();
+    }
     for finding in &mut analysis.findings {
         finding.kind = manifest.kind;
         // What a tool proves on the running app is a security problem, even when its SARIF has no SECURITY tag (ZAP)

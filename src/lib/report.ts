@@ -7,6 +7,21 @@ import type { Severity } from "../bindings/Severity";
 import type { StepResult } from "../bindings/StepResult";
 import type { ToolInfo } from "../bindings/ToolInfo";
 import { SEVERITIES, confirmed, cweUrl, inSeverities, severityCounts, whereOf } from "./findings.ts";
+import {
+    LIVE_LEGEND,
+    type Coverage,
+    type NodeMark,
+    attackSurface,
+    blindSpots,
+    cfgGraph,
+    cfgLegend,
+    coverageOf,
+    frontierMethods,
+    frontierTable,
+    liveMarks,
+    liveVerdict,
+    riskHeatmap,
+} from "./figures.ts";
 
 /*
     Course report: one self-contained HTML file of A4 pages.
@@ -27,7 +42,20 @@ export type ReportInput = {
     severities?: Severity[];
     /** Source around the line of each exploited finding, when the file could be read */
     sources?: Map<Finding, SourceLines>;
+    /** Parts the user switched off in the Export dialog; missing means included */
+    include?: Partial<Record<ReportPart, boolean>>;
 };
+
+/** Kinds of content the Export dialog can leave out of the whole report. */
+export const REPORT_PARTS = {
+    taint: "Taint flow graphs, coloured with coverage, mutants and confirmations",
+    surface: "Attack surface map: endpoints, what they reach, what ZAP attacked",
+    heatmap: "Risk heatmap by package",
+    frontier: "Fuzzer coverage frontier: control flow of the key methods",
+    theory: "Theory asides and the theory appendix",
+    appendix: "Appendix with every warning",
+} as const;
+export type ReportPart = keyof typeof REPORT_PARTS;
 
 /** Default exploitation blocks: the worst security findings, those a dynamic tool confirmed first. */
 export function defaultExploits(findings: Finding[], max = 5): Finding[] {
@@ -50,7 +78,8 @@ export function esc(value: string | number | null | undefined): string {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const ph = (text: string) => `<div class="ph-text">${esc(text)}</div>`;
-const theory = (html: string) => `<div class="theory">${html}</div>`;
+const theory = (c: Ctx, html: string) => (on(c, "theory") ? `<div class="theory">${html}</div>` : "");
+const on = (c: Ctx, part: ReportPart) => c.include?.[part] !== false;
 const SEV_LABEL: Record<Severity, string> = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
 
 export function academicYear(date: Date): string {
@@ -93,7 +122,7 @@ export function logo(id: string, width: number, height: number): string {
 }
 
 /* Sections */
-type Ctx = ReportInput & { proven: Set<Finding>; coverage: number | null };
+type Ctx = ReportInput & { proven: Set<Finding>; coverage: number | null; tests: Coverage | null; fuzz: Coverage | null };
 
 function section(n: string, title: string, blocks: string[]): string {
     return `<section class="flow" data-n="${esc(n)}" data-title="${esc(title)}"><h2><span class="n">${esc(n)}</span>${esc(title)}</h2>${blocks.join("")}</section>`;
@@ -166,6 +195,7 @@ function processSection(c: Ctx): string {
         flow,
         table,
         theory(
+            c,
             "<b>Static and dynamic analysis.</b> Static tools read the source code, the bytecode or the dependency list without running the program, so they can reach every path but report possible problems. Dynamic tools run the program with real inputs, so what they report did happen, but only on the paths those inputs reached.",
         ),
     ]);
@@ -236,7 +266,7 @@ function exploitBlock(f: Finding, i: number, c: Ctx): string {
         ? `<div class="verdict"><span class="tp">Confirmed by a dynamic tool</span><span>A dynamic tool reported the same CWE at this line.</span></div>`
         : `<div class="verdict"><span class="tbd">Verdict to fill in</span><span>True positive or false positive, with the reason.</span></div>`;
     const code = codeListing(c.sources?.get(f), f.line);
-    const flow = f.flow.length > 0 ? taintBlocks(f.flow, i) : "";
+    const flow = f.flow.length > 0 ? taintBlocks(f.flow, i, c, c.proven.has(f)) : "";
     // separate blocks, so a long tool message moves to the next page instead of being cut
     return `<div class="keep ex-head"><h3>4.${i + 1} ${esc(f.title)}</h3><div class="ex-meta">${meta.join(" · ")}</div></div>
 <table class="kv"><tbody><tr><th>Rule</th><td>${esc(f.rule)}</td></tr>${f.description ? `<tr><th>Tool message</th><td>${esc(f.description)}</td></tr>` : ""}</tbody></table>
@@ -257,16 +287,25 @@ export function codeListing(source: SourceLines | undefined, line: number | null
 const role = (k: number, n: number) => (k === 0 ? "Source" : k === n - 1 ? "Sink" : `Step ${k}`);
 
 /** Source, steps and sink as a vertical chain; the sink is red. */
-export function taintGraph(flow: FlowStep[]): string {
+export function taintGraph(flow: FlowStep[], marks: NodeMark[] | null = null): string {
     // long flows (CodeQL gives 10+ steps) get one-line nodes, so the graph still fits on a page
     const compact = flow.length > 8;
-    const W = compact ? 420 : 250, H = compact ? 24 : 46, GAP = compact ? 10 : 22;
+    const W = compact ? 420 : marks ? 340 : 250, H = compact ? 24 : 46, GAP = compact ? 10 : 22;
     const nodes = flow
         .map((s, k) => {
             const y = k * (H + GAP);
             const sink = k === flow.length - 1;
-            const fill = sink ? "#fde8ec" : k === 0 ? "#e8effc" : "#fff";
-            const stroke = sink ? "#cf2d4c" : k === 0 ? "#2563d9" : "#c9ccca";
+            const mark = marks?.[k];
+            const fill = mark?.fill ?? (sink ? "#fde8ec" : k === 0 ? "#e8effc" : "#fff");
+            const stroke = mark?.stroke ?? (sink ? "#cf2d4c" : k === 0 ? "#2563d9" : "#c9ccca");
+            let bx = W - 6;
+            const badges = (mark?.badges ?? [])
+                .map((b) => {
+                    const w = b.text.length * 5.4 + 12;
+                    bx -= w + 4;
+                    return `<rect x="${bx}" y="${y + 6}" width="${w}" height="15" rx="7.5" fill="${b.color}"/><text x="${bx + w / 2}" y="${y + 16.5}" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">${esc(b.text)}</text>`;
+                })
+                .join("");
             const label = s.code ?? s.message ?? "";
             const max = compact ? 44 : 36;
             const short = label.length > max ? `${label.slice(0, max - 1)}…` : label;
@@ -274,21 +313,28 @@ export function taintGraph(flow: FlowStep[]): string {
                 k < flow.length - 1
                     ? `<line x1="${W / 2}" y1="${y + H}" x2="${W / 2}" y2="${y + H + GAP - 4}" stroke="#8a918d" stroke-width="1.5"/><path d="M${W / 2 - 4} ${y + H + GAP - 8}L${W / 2} ${y + H + GAP - 2}L${W / 2 + 4} ${y + H + GAP - 8}" fill="none" stroke="#8a918d" stroke-width="1.5"/>`
                     : "";
-            return `<rect x="1" y="${y + 1}" width="${W - 2}" height="${H - 2}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/><text x="12" y="${y + (compact ? 16 : 18)}" font-size="10.5" font-weight="700" fill="${sink ? "#a3122f" : "#141816"}">${role(k, flow.length)}${s.line !== null ? ` · line ${s.line}` : ""}</text><text x="${compact ? 128 : 12}" y="${y + (compact ? 16 : 34)}" font-size="10" font-family="ui-monospace,Menlo,monospace" fill="#3d4440">${esc(short)}</text>${arrow}`;
+            return `<rect x="1" y="${y + 1}" width="${W - 2}" height="${H - 2}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1.5"${mark?.dash ? ' stroke-dasharray="4 3"' : ""}/>${badges}<text x="12" y="${y + (compact ? 16 : 18)}" font-size="10.5" font-weight="700" fill="${sink ? "#a3122f" : "#141816"}">${role(k, flow.length)}${s.line !== null ? ` · line ${s.line}` : ""}</text><text x="${compact ? 128 : 12}" y="${y + (compact ? 16 : 34)}" font-size="10" font-family="ui-monospace,Menlo,monospace" fill="#3d4440">${esc(short)}</text>${arrow}`;
         })
         .join("");
     const height = flow.length * (H + GAP) - GAP;
     return `<svg class="tg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" role="img" aria-label="Taint flow">${nodes}</svg>`;
 }
 
-function taintBlocks(flow: FlowStep[], i: number): string {
+function taintBlocks(flow: FlowStep[], i: number, c: Ctx, confirmed: boolean): string {
     const rows = flow
         .map(
             (s, k) =>
                 `<tr${k === flow.length - 1 ? ' class="hit"' : ""}><td class="nw">${role(k, flow.length)}</td><td class="r">${s.line ?? ""}</td><td><code>${esc(s.code ?? "")}</code></td><td>${esc(s.message ?? "")}</td></tr>`,
         )
         .join("");
-    return `<figure><div class="taint-g">${taintGraph(flow)}</div><figcaption>Figure 4.${i + 1}. Taint flow reported by the tool, from the source to the sink.</figcaption></figure><table class="tb"><thead><tr><th>Node</th><th class="r">Line</th><th>Code</th><th>What happens</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const live = { tests: c.tests, fuzz: c.fuzz, mutation: c.mutation, confirmed };
+    const marks = liveMarks(flow, live);
+    const graph = on(c, "taint")
+        ? `<figure><div class="taint-g">${taintGraph(flow, marks)}</div>${marks ? LIVE_LEGEND : ""}<figcaption>Figure 4.${i + 1}. Taint flow reported by the tool, from the source to the sink${
+              marks ? ", coloured with what the tests, the fuzzer, PIT and the dynamic tools saw on each line" : ""
+          }.</figcaption></figure>${marks ? liveVerdict(flow, live) : ""}`
+        : "";
+    return `${graph}<table class="tb"><thead><tr><th>Node</th><th class="r">Line</th><th>Code</th><th>What happens</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function exploitSection(c: Ctx): string {
@@ -299,20 +345,42 @@ function exploitSection(c: Ctx): string {
     ]);
 }
 
+function surfaceSection(c: Ctx): string {
+    const map = on(c, "surface") ? attackSurface(c.report) : "";
+    if (!map) return "";
+    return section("5", "Attack surface", [
+        `<h3>5.1 Endpoints and what they reach</h3>`,
+        map,
+        `<div class="legend"><span><i class="ep-on"></i>ZAP attacked it</span><span><i class="ep-gap"></i>security warnings, ZAP never reached it</span><span><i class="ep-off"></i>not reached, no security warning</span></div>`,
+        theory(
+            c,
+            "<b>Attack surface.</b> Every URL the program answers is a way in. The routes come from web.xml, @WebServlet, Spring mappings or createContext; a warning belongs to a route when its taint flow starts in that route's handler, or when it sits in a method the handler calls (up to four calls deep, read from the bytecode). A route with warnings that the dynamic scanner never visited is a gap in the dynamic testing, not a proof that the route is safe.",
+        ),
+        ph("Comment the map: which routes you attacked by hand, and why the routes ZAP missed were not reachable from the pages it crawled."),
+    ]);
+}
+
 function stopSection(c: Ctx): string {
     const m = c.mutation;
-    if (c.coverage === null && !m) return "";
+    const heat = on(c, "heatmap") ? riskHeatmap(c.report, m) : "";
+    const cov = c.fuzz ?? c.tests;
+    const who = c.fuzz ? "the fuzzer" : "the unit tests";
+    const graphs = on(c, "frontier") ? frontierMethods(c.report, cov, c.exploits) : [];
+    const blind = on(c, "frontier") ? blindSpots(c.report, c.fuzz) : [];
+    if (c.coverage === null && !m && !heat && !graphs.length && !blind.length) return "";
     const blocks: string[] = [];
+    let n = 0;
+    const h = (title: string) => `<h3>6.${++n} ${title}</h3>`;
     if (c.coverage !== null) {
         const pct = (covered: number, missed: number) => (covered + missed === 0 ? null : Math.floor((covered * 100) / (covered + missed)));
-        const packages = c.report.steps.flatMap((s) => s.coverage ?? []);
+        const packages = c.report.steps.filter((s) => s.name !== "Jazzer").flatMap((s) => s.coverage ?? []);
         const rows = packages.map((p) => {
             const lines = pct(p.linesCovered, p.linesMissed);
             const branches = pct(p.branchesCovered, p.branchesMissed);
             return `<tr><td>${esc(p.name)}</td><td><div class="cov"><i style="width:${lines ?? 0}%"></i></div></td><td class="r">${lines === null ? "n/a" : `${lines}%`}</td><td class="r">${p.linesCovered} / ${p.linesCovered + p.linesMissed}</td><td class="r">${branches === null ? "n/a" : `${branches}%`}</td></tr>`;
         });
         blocks.push(
-            `<h3>6.1 Line coverage</h3><div class="covrow"><span>JaCoCo, whole project</span><div class="cov"><i style="width:${Math.min(c.coverage, 100)}%"></i></div><b>${c.coverage}%</b></div>`,
+            `${h("Line coverage")}<div class="covrow"><span>JaCoCo, whole project</span><div class="cov"><i style="width:${Math.min(c.coverage, 100)}%"></i></div><b>${c.coverage}%</b></div>`,
         );
         if (rows.length)
             blocks.push(
@@ -322,7 +390,7 @@ function stopSection(c: Ctx): string {
     if (m) {
         const pct = (v: number | null) => (v === null ? "n/a" : `${v}%`);
         blocks.push(
-            `<h3>6.${c.coverage === null ? 1 : 2} Mutation testing (PIT)</h3><div class="mbox"><span class="mb-k">Mutation score</span><b class="mb-score">${pct(m.score)}</b><span>${m.killed} killed · ${m.survived} survived · ${m.noCoverage} no coverage${m.other ? ` · ${m.other} timed out or errors` : ""} · ${m.mutants} mutants</span><span>Test strength ${pct(m.testStrength)}</span></div>`,
+            `${h("Mutation testing (PIT)")}<div class="mbox"><span class="mb-k">Mutation score</span><b class="mb-score">${pct(m.score)}</b><span>${m.killed} killed · ${m.survived} survived · ${m.noCoverage} no coverage${m.other ? ` · ${m.other} timed out or errors` : ""} · ${m.mutants} mutants</span><span>Test strength ${pct(m.testStrength)}</span></div>`,
         );
         if (m.classes.length) {
             blocks.push(
@@ -332,9 +400,32 @@ function stopSection(c: Ctx): string {
             );
         }
     }
+    if (heat) blocks.push(h("Where the risk is"), heat);
+    if (graphs.length || blind.length) {
+        blocks.push(
+            `${h(c.fuzz ? "What the fuzzer did not reach" : "What the tests did not reach")}<p>${
+                !graphs.length
+                    ? "No method with a decision holds a warning or a branch left untaken, so no control flow graph is drawn."
+                    : c.fuzz
+                    ? "Control flow of the key methods, from the bytecode, coloured with the coverage of the fuzzing run alone (Jazzer under the JaCoCo agent)."
+                    : "Jazzer measured no coverage of its own, so the graphs use the coverage of the unit tests."
+            }${graphs.length ? " A dashed red edge leaves a block that ran and enters one that never did: a condition always decided the same way." : ""}</p>`,
+            ...graphs.flatMap((g, k) => [
+                `<figure class="keep"><div class="taint-g">${cfgGraph(g)}</div>${cfgLegend(who)}<figcaption>Figure 6.${k + 1}. <code>${esc(g.method.class.split(".").pop() ?? "")}.${esc(g.method.method)}</code>: ${g.states.filter((s) => s === "run").length} of ${g.method.blocks.length} blocks executed by ${esc(who)}.</figcaption></figure>`,
+                frontierTable(g),
+            ]),
+        );
+        if (blind.length)
+            blocks.push(
+                `<p class="note"><b>${blind.length} security warning${blind.length > 1 ? "s" : ""} in code the fuzzer never executed</b>: a new @FuzzTest that reaches them is the next step.</p><table class="tb"><thead><tr><th>Severity</th><th>Warning</th><th>Location</th></tr></thead><tbody>${blind
+                    .map((f) => `<tr><td><span class="tag sev-${f.severity}">${SEV_LABEL[f.severity]}</span></td><td>${esc(f.title)}</td><td class="loc">${esc(whereOf(f)?.short ?? "")}</td></tr>`)
+                    .join("")}</tbody></table>`,
+            );
+    }
     blocks.push(
         theory(
-            "<b>Stop criterion.</b> Coverage says which lines the tests execute; it does not say whether the tests would notice a wrong result. Mutation testing measures that: PIT changes one small piece of the code at a time and checks whether some test fails.",
+            c,
+            "<b>Stop criterion.</b> Coverage says which lines the tests execute; it does not say whether the tests would notice a wrong result. Mutation testing measures that: PIT changes one small piece of the code at a time and checks whether some test fails. The coverage frontier shows the conditions a fuzzer never managed to flip: the input that flips them is what the next fuzz test needs.",
         ),
         ph("Explain when you stopped testing and why these numbers are enough, or what is still missing."),
     );
@@ -352,23 +443,37 @@ function appendix(c: Ctx): string {
         const where = whereOf(f);
         return `<tr><td class="r">${i + 1}</td><td><span class="tag sev-${f.severity}">${SEV_LABEL[f.severity]}</span></td><td class="nw">${esc(f.tool)}</td><td>${esc(f.title)}</td><td class="nw">${esc(f.cwe ?? f.cve ?? "")}</td><td class="loc">${esc(where?.short ?? "")}</td></tr>`;
     });
+    const theoryPart = on(c, "theory") ? [`<h3>A.1 Theory</h3>`, `<div class="apx">${cards.join("")}</div>`] : [];
+    const all = on(c, "appendix") && rows.length > 0;
+    if (!theoryPart.length && !all) return "";
     return section("A", "Appendix", [
-        `<h3>A.1 Theory</h3>`,
-        `<div class="apx">${cards.join("")}</div>`,
-        ...(rows.length
-            ? [`<h3>A.2 All warnings</h3>`, `<table class="tb"><thead><tr><th class="r">#</th><th>Severity</th><th>Tool</th><th>Warning</th><th>CWE</th><th>Location</th></tr></thead><tbody>${rows.join("")}</tbody></table>`]
+        ...theoryPart,
+        ...(all
+            ? [`<h3>A.${theoryPart.length ? 2 : 1} All warnings</h3>`, `<table class="tb"><thead><tr><th class="r">#</th><th>Severity</th><th>Tool</th><th>Warning</th><th>CWE</th><th>Location</th></tr></thead><tbody>${rows.join("")}</tbody></table>`]
             : []),
     ]);
 }
 
 /* Document */
+/** A dynamic scanner reports one alert per URL: the same alert on /book?id=1 and /book?id=2 is one problem. */
+export function onePerPath(findings: Finding[]): Finding[] {
+    const seen = new Set<string>();
+    return findings.filter((f) => {
+        if (!f.file || !/^https?:\/\//.test(f.file)) return true;
+        const key = `${f.tool}\u0000${f.title}\u0000${new URL(f.file).pathname}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+
 export function buildReport(input: ReportInput): string {
     const severities = input.severities ?? [];
     // confirmations come from every finding: a high ZAP alert can confirm a medium SpotBugs one that is shown
-    const report = { ...input.report, findings: input.report.findings.filter((f) => inSeverities(f, severities)) };
-    const c: Ctx = { ...input, report, severities, proven: new Set([...confirmed(input.report.findings)].filter((f) => inSeverities(f, severities))), coverage: lineCoverage(input.report.steps) };
+    const report = { ...input.report, findings: onePerPath(input.report.findings).filter((f) => inSeverities(f, severities)) };
+    const c: Ctx = { ...input, report, severities, proven: new Set([...confirmed(input.report.findings)].filter((f) => inSeverities(f, severities))), coverage: lineCoverage(input.report.steps), tests: coverageOf(input.report, false), fuzz: coverageOf(input.report, true) };
     const head = `Security Testing ${academicYear(input.date)} · ${input.project}`;
-    const body = [cover(c), processSection(c), summarySection(c), exploitSection(c), stopSection(c), appendix(c)].join("\n");
+    const body = [cover(c), processSection(c), summarySection(c), exploitSection(c), surfaceSection(c), stopSection(c), appendix(c)].join("\n");
     return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(input.project)} · Security testing report</title>
 <style>${CSS}</style></head>
@@ -566,6 +671,16 @@ figure{margin:14px 0} figcaption{margin-top:6px;font-size:10.5px;color:#646b67}
 .tb.pkg .cov{width:140px}
 .covrow+.tb{margin-top:12px}
 .formula{margin-top:8px;padding:7px 10px;border-radius:8px;background:#f6f7f6;font:11px ui-monospace,SFMono-Regular,Menlo,monospace}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:10px;color:#646b67}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:3px;border:1px solid #c9ccca}
+.legend i.dash{width:18px;height:0;border:0;border-top:2px dashed #cf2d4c;border-radius:0}
+.legend i.ep-on{background:#e6f4ec;border-color:#1d7a4b}.legend i.ep-gap{background:#fde8ec;border:1.5px solid #cf2d4c}.legend i.ep-off{background:#f4f5f4}
+.ep{display:inline-block;padding:2px 9px;border-radius:8px;background:#f4f5f4;border:1px solid #e3e5e4;font:10.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.ep.on{background:#e6f4ec;border-color:#1d7a4b}.ep.gap{background:#fde8ec;border:1.5px solid #cf2d4c}
+.tb .arr{padding:7px 2px;color:#8a918d;text-align:center}
+.sk{margin:1px 0}.ok{color:#1d7a4b;font-weight:600}.no{color:#a3122f;font-weight:600}
+.live-v{margin-top:4px}
 @media print{
   @page{size:A4;margin:0}
   body{background:#fff}

@@ -34,16 +34,25 @@ jobs:
   - type: passiveScan-wait
     parameters:
       maxDuration: 3
+  - type: export
+    parameters:
+      source: all
+      type: url
+      fileName: "{out}/zap-urls.txt"
   - type: report
     parameters:
       template: sarif-json
       reportDir: "{out}"
       reportFile: zap.sarif.json
 PLAN
-exec /Applications/ZAP.app/Contents/Java/zap.sh -cmd -silent -dir "$PWD/zap/home" -autorun "$PWD/zap/plan.yaml"
+# ZAP's own proxy defaults to 8080, the port many apps use: on a clash the spider crawls ZAP itself
+port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+exec /Applications/ZAP.app/Contents/Java/zap.sh -cmd -silent -port "$port" -dir "$PWD/zap/home" -autorun "$PWD/zap/plan.yaml"
 ''']
 needs = ["app"]
 
 [output]
 file = "zap.sarif.json"
 format = "sarif"
+# Every URL ZAP found, for the attack surface map
+urls = "zap-urls.txt"

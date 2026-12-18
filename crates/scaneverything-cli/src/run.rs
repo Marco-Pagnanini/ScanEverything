@@ -136,6 +136,7 @@ fn save(input: &Path, dir: &Path, scan: &ScanReport) -> Result<String, String> {
         tools: pipeline::list_tools().tools,
         student: String::new(),
         sources: report::sources(root, scan),
+        mutation: None,
     };
     let html = report::render_html(&data)?;
     write("report.html", &html)?;
@@ -154,7 +155,7 @@ mod tests {
     fn skipped_step_without_start_is_listed() {
         let (tx, rx) = mpsc::channel();
         let mut run = Run { steps: Vec::new(), rx, stop: StopSignal::default(), saving: false, outcome: None };
-        let step = StepResult { name: "ZAP".into(), status: StepStatus::Skipped, findings: 0, metric: None, detail: Some("Stopped".into()), coverage: Vec::new() };
+        let step = StepResult { name: "ZAP".into(), status: StepStatus::Skipped, findings: 0, metric: None, detail: Some("Stopped".into()), coverage: Vec::new(), lines: Vec::new(), urls: Vec::new() };
         tx.send(Msg::Event(ScanEvent::Started { name: "Build".into() })).unwrap();
         tx.send(Msg::Event(ScanEvent::Finished { step: step.clone() })).unwrap();
         tx.send(Msg::Done(0, Ok("saved".into()))).unwrap();
@@ -167,7 +168,7 @@ mod tests {
     #[test]
     fn save_writes_json_and_html_next_to_the_project() {
         let out_dir = std::env::temp_dir().join(format!("se-run-test-{}", std::process::id()));
-        let scan = ScanReport { steps: Vec::new(), findings: Vec::new() };
+        let scan = ScanReport { steps: Vec::new(), findings: Vec::new(), endpoints: Vec::new(), methods: Vec::new() };
         let saved = save(Path::new(env!("CARGO_MANIFEST_DIR")), &out_dir, &scan);
         assert!(saved.is_ok(), "{saved:?}");
         assert!(out_dir.join("report.json").is_file() && out_dir.join("report.html").is_file());
