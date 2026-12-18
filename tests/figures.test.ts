@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blindSpots, classRisks, frontierOf, liveMarks, surfaceRows, treemap } from "../src/lib/figures.ts";
+import { blindSpots, classRisks, frontierCallout, frontierOf, frontierTable, liveMarks, surfaceRows, treemap } from "../src/lib/figures.ts";
 import { buildReport, onePerPath } from "../src/lib/report.ts";
 
 const finding = (over: object) => ({
@@ -30,11 +30,13 @@ const tests = { files: [{ file: "app/Web.java", lines: [hit(10, 4)] }, { file: "
 
 test("taint nodes take the colour of their line and the badges of the other tools", () => {
     const mutation = { list: [{ class: "app.Service", line: 22, status: "survived" }] } as never;
-    const marks = liveMarks(flow, { tests, fuzz: { files: [{ file: "app/Service.java", lines: [hit(22, 2)] }] }, mutation, confirmed: true })!;
-    assert.equal(marks[0].fill, "#e6f4ec");
-    assert.equal(marks[1].dash, true);
-    assert.deepEqual(marks[1].badges.map((b) => b.text), ["fuzzer", "1 mutant alive", "confirmed"]);
-    assert.equal(liveMarks(flow, { tests: null, fuzz: null, mutation: null, confirmed: false }), null);
+    const marks = liveMarks(flow, { tests, fuzz: { files: [{ file: "app/Service.java", lines: [hit(22, 2)] }] }, mutation, confirmed: "Jazzer" })!;
+    assert.equal(marks[0].fill, "#e3f4ea");
+    // the tests never run the sink, the fuzzer does: executed
+    assert.equal(marks[1].dash, undefined);
+    assert.equal(liveMarks(flow, { tests, fuzz: null, mutation: null, confirmed: null })![1].dash, true);
+    assert.deepEqual(marks[1].badges.map((b) => b.text), ["fuzzer", "1 mutant alive", "Jazzer confirmed"]);
+    assert.equal(liveMarks(flow, { tests: null, fuzz: null, mutation: null, confirmed: null }), null);
 });
 
 test("treemap areas follow the sizes and fill the box", () => {
@@ -51,8 +53,8 @@ test("class risk weighs security warnings by severity, coverage and mutation sco
     } as never;
     const mutation = { classes: [{ class: "app.Service", mutants: 4, killed: 2 }] } as never;
     const [c, other] = classRisks(report, mutation);
-    // only the critical one is in app/Service.java: 10 x (1 - 0.5) x (1 - 0.5)
-    assert.deepEqual([c.file, c.weight, c.risk], ["app/Service.java", 10, 2.5]);
+    // only the critical one is in app/Service.java, all the weight: 100 x 10/10 x (1 - 0.5) x (1 - 0.5)
+    assert.deepEqual([c.file, c.weight, c.risk], ["app/Service.java", 10, 25]);
     assert.equal(other.risk, 0);
 });
 
@@ -72,14 +74,17 @@ test("the frontier is the edges from code that ran to code that never did", () =
         class: "app.Service",
         file: "app/Service.java",
         method: "check(int)",
-        blocks: [0, 1, 2].map((id) => ({ id, lines: [20 + id], decision: id === 0, code: "" })),
+        blocks: [0, 1, 2].map((id) => ({ id, lines: [20 + id], decision: id === 0, code: "", condition: id === 0 ? "if (!rs.next()) return null;" : "" })),
         edges: [{ from: 0, to: 1, kind: "next" }, { from: 0, to: 2, kind: "branch" }],
         calls: [],
     };
     const cov = { files: [{ file: "app/Service.java", lines: [hit(20, 3, 1, 1), hit(21, 2), hit(22, 0)] }] };
     const f = frontierOf(method, cov);
-    assert.deepEqual(f.states, ["run", "run", "never"]);
+    // the condition ran but always went the same way
+    assert.deepEqual(f.states, ["partial", "run", "never"]);
     assert.deepEqual(f.untaken, [{ from: 0, to: 2, kind: "branch" }]);
+    assert.ok(frontierTable(f).includes("depends on data stored in the database"));
+    assert.ok(frontierCallout(f).includes("Coverage frontier · L20"));
     const report = { steps: [], findings: [finding({ file: "src/main/java/app/Service.java", line: 22 }), finding({ file: "src/main/java/app/Service.java", line: 21 })] } as never;
     assert.equal(blindSpots(report, cov).length, 1);
 });
@@ -103,7 +108,7 @@ test("an endpoint reaches the warnings in the methods its handler calls", () => 
         class: cls,
         file,
         method: `${name}()`,
-        blocks: [{ id: 0, lines, decision: false, code: "" }],
+        blocks: [{ id: 0, lines, decision: false, code: "", condition: "" }],
         edges: [],
         calls,
     });

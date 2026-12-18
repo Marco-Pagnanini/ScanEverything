@@ -20,6 +20,8 @@ pub struct CfgBlock {
     pub decision: bool,
     /// The source text of the block's first line, trimmed; empty when the source is not found
     pub code: String,
+    /// For a decision, the source text of its last line: the condition
+    pub condition: String,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, TS)]
@@ -60,8 +62,12 @@ pub fn methods(classes: &Path, project: &Path) -> Vec<MethodCfg> {
     for method in &mut out {
         let Some(source) = source_of(project, &method.file) else { continue };
         for block in &mut method.blocks {
+            let text = |line: u32| source.get(line as usize - 1).map(|l| l.trim().to_string()).unwrap_or_default();
             if let Some(&line) = block.lines.first() {
-                block.code = source.get(line as usize - 1).map(|l| l.trim().to_string()).unwrap_or_default();
+                block.code = text(line);
+            }
+            if let (true, Some(&line)) = (block.decision, block.lines.last()) {
+                block.condition = text(line);
             }
         }
     }
@@ -124,6 +130,8 @@ pub fn parse_javap(text: &str) -> Vec<MethodCfg> {
     for line in text.lines() {
         let trimmed = line.trim();
         if let Some(rest) = line.strip_prefix("Compiled from \"") {
+            // the last method of the previous class ends here, before `file` changes
+            finish(method.take(), &class, &file, &mut out);
             file = rest.trim_end_matches('"').to_string();
             continue;
         }
@@ -232,7 +240,7 @@ fn build(m: Method, class: &str, file: &str) -> Option<MethodCfg> {
     let line_of = |offset: u32| m.lines.iter().filter(|(o, _)| *o <= offset).max_by_key(|(o, _)| *o).map(|(_, l)| *l);
 
     let mut blocks: Vec<CfgBlock> = (0..leaders.len() as u32)
-        .map(|id| CfgBlock { id, lines: Vec::new(), decision: false, code: String::new() })
+        .map(|id| CfgBlock { id, lines: Vec::new(), decision: false, code: String::new(), condition: String::new() })
         .collect();
     let mut edges = Vec::new();
     for (k, insn) in m.insns.iter().enumerate() {
@@ -342,5 +350,12 @@ public class com.shop.Shop {
         }
         // returns end the flow
         assert!(!m.edges.iter().any(|x| x.from == 3 || x.from == 4));
+    }
+
+    #[test]
+    fn last_method_keeps_its_own_file() {
+        let next = "Compiled from \"Other.java\"\npublic class com.web.Other {\n}\n";
+        let got = parse_javap(&format!("{JAVAP}{next}"));
+        assert!(got.iter().all(|m| m.file == "com/shop/Shop.java"), "{:?}", got.iter().map(|m| &m.file).collect::<Vec<_>>());
     }
 }

@@ -16,11 +16,20 @@ import {
     cfgGraph,
     cfgLegend,
     coverageOf,
+    FRONTIER_THEORY,
+    RISK_THEORY,
+    frontierCallout,
     frontierMethods,
+    frontierStats,
     frontierTable,
     liveMarks,
+    livePills,
+    liveTable,
     liveVerdict,
+    provenBy,
     riskHeatmap,
+    surfaceRows,
+    type SurfaceRow,
 } from "./figures.ts";
 
 /*
@@ -262,11 +271,13 @@ function exploitBlock(f: Finding, i: number, c: Ctx): string {
         f.cve ? esc(f.cve) : "",
         where ? `<code>${esc(where.full)}</code>` : "",
     ].filter(Boolean);
-    const verdict = c.proven.has(f)
-        ? `<div class="verdict"><span class="tp">Confirmed by a dynamic tool</span><span>A dynamic tool reported the same CWE at this line.</span></div>`
+    const rows = surfaceRows(c.report).filter((r) => r.findings.includes(f));
+    const by = provenBy(f, c.report, rows) ?? (c.proven.has(f) ? "a dynamic tool" : null);
+    const verdict = by
+        ? `<div class="verdict"><span class="tp">Confirmed by ${esc(by)}</span><span>${esc(by === "ZAP" ? "ZAP reported the same CWE on an endpoint that reaches this line." : "A dynamic tool reported the same CWE at this line.")}</span></div>`
         : `<div class="verdict"><span class="tbd">Verdict to fill in</span><span>True positive or false positive, with the reason.</span></div>`;
     const code = codeListing(c.sources?.get(f), f.line);
-    const flow = f.flow.length > 0 ? taintBlocks(f.flow, i, c, c.proven.has(f)) : "";
+    const flow = f.flow.length > 0 ? taintBlocks(f, i, c, rows, by) : "";
     // separate blocks, so a long tool message moves to the next page instead of being cut
     return `<div class="keep ex-head"><h3>4.${i + 1} ${esc(f.title)}</h3><div class="ex-meta">${meta.join(" · ")}</div></div>
 <table class="kv"><tbody><tr><th>Rule</th><td>${esc(f.rule)}</td></tr>${f.description ? `<tr><th>Tool message</th><td>${esc(f.description)}</td></tr>` : ""}</tbody></table>
@@ -320,21 +331,23 @@ export function taintGraph(flow: FlowStep[], marks: NodeMark[] | null = null): s
     return `<svg class="tg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" role="img" aria-label="Taint flow">${nodes}</svg>`;
 }
 
-function taintBlocks(flow: FlowStep[], i: number, c: Ctx, confirmed: boolean): string {
-    const rows = flow
-        .map(
-            (s, k) =>
-                `<tr${k === flow.length - 1 ? ' class="hit"' : ""}><td class="nw">${role(k, flow.length)}</td><td class="r">${s.line ?? ""}</td><td><code>${esc(s.code ?? "")}</code></td><td>${esc(s.message ?? "")}</td></tr>`,
-        )
-        .join("");
-    const live = { tests: c.tests, fuzz: c.fuzz, mutation: c.mutation, confirmed };
+function taintBlocks(f: Finding, i: number, c: Ctx, rows: SurfaceRow[], by: string | null): string {
+    const flow = f.flow;
+    const live = { tests: c.tests, fuzz: c.fuzz, mutation: c.mutation, confirmed: by, visited: rows.some((r) => r.attacked) };
     const marks = liveMarks(flow, live);
-    const graph = on(c, "taint")
-        ? `<figure><div class="taint-g">${taintGraph(flow, marks)}</div>${marks ? LIVE_LEGEND : ""}<figcaption>Figure 4.${i + 1}. Taint flow reported by the tool, from the source to the sink${
-              marks ? ", coloured with what the tests, the fuzzer, PIT and the dynamic tools saw on each line" : ""
-          }.</figcaption></figure>${marks ? liveVerdict(flow, live) : ""}`
-        : "";
-    return `${graph}<table class="tb"><thead><tr><th>Node</th><th class="r">Line</th><th>Code</th><th>What happens</th></tr></thead><tbody>${rows}</tbody></table>`;
+    if (!on(c, "taint") || !marks) {
+        const plain = flow
+            .map(
+                (s, k) =>
+                    `<tr${k === flow.length - 1 ? ' class="hit"' : ""}><td class="nw">${role(k, flow.length)}</td><td class="r">${s.line ?? ""}</td><td><code>${esc(s.code ?? "")}</code></td><td>${esc(s.message ?? "")}</td></tr>`,
+            )
+            .join("");
+        const graph = on(c, "taint")
+            ? `<figure><div class="taint-g">${taintGraph(flow)}</div><figcaption>Figure 4.${i + 1}. Taint flow reported by the tool, from the source to the sink.</figcaption></figure>`
+            : "";
+        return `${graph}<table class="tb"><thead><tr><th>Node</th><th class="r">Line</th><th>Code</th><th>What happens</th></tr></thead><tbody>${plain}</tbody></table>`;
+    }
+    return `${livePills(flow, live)}<figure><div class="taint-g">${taintGraph(flow, marks)}</div>${LIVE_LEGEND}<figcaption>Figure 4.${i + 1}. Live taint graph: the flow the tool reported, from the source to the sink, coloured with what the tests, the fuzzer, PIT and the dynamic tools saw on each line.</figcaption></figure>${liveVerdict(flow, live)}${liveTable(flow, live)}`;
 }
 
 function exploitSection(c: Ctx): string {
@@ -351,7 +364,7 @@ function surfaceSection(c: Ctx): string {
     return section("5", "Attack surface", [
         `<h3>5.1 Endpoints and what they reach</h3>`,
         map,
-        `<div class="legend"><span><i class="ep-on"></i>ZAP attacked it</span><span><i class="ep-gap"></i>security warnings, ZAP never reached it</span><span><i class="ep-off"></i>not reached, no security warning</span></div>`,
+        `<div class="legend"><span><i style="background:#e3f4ea;border-color:#1d7a4b"></i>ZAP attacked it</span><span><i style="background:#fff6e5;border-color:#b86200"></i>ZAP never reached it</span><span><i class="dash" style="border-top-style:solid"></i>static path from an untested endpoint</span></div>`,
         theory(
             c,
             "<b>Attack surface.</b> Every URL the program answers is a way in. The routes come from web.xml, @WebServlet, Spring mappings or createContext; a warning belongs to a route when its taint flow starts in that route's handler, or when it sits in a method the handler calls (up to four calls deep, read from the bytecode). A route with warnings that the dynamic scanner never visited is a gap in the dynamic testing, not a proof that the route is safe.",
@@ -367,7 +380,7 @@ function stopSection(c: Ctx): string {
     const who = c.fuzz ? "the fuzzer" : "the unit tests";
     const graphs = on(c, "frontier") ? frontierMethods(c.report, cov, c.exploits) : [];
     const blind = on(c, "frontier") ? blindSpots(c.report, c.fuzz) : [];
-    if (c.coverage === null && !m && !heat && !graphs.length && !blind.length) return "";
+    if (c.coverage === null && !m && heat === null && !graphs.length && !blind.length) return "";
     const blocks: string[] = [];
     let n = 0;
     const h = (title: string) => `<h3>6.${++n} ${title}</h3>`;
@@ -400,7 +413,7 @@ function stopSection(c: Ctx): string {
             );
         }
     }
-    if (heat) blocks.push(h("Where the risk is"), heat);
+    if (heat) blocks.push(h("Where the risk is"), heat.figure, theory(c, RISK_THEORY), heat.table);
     if (graphs.length || blind.length) {
         blocks.push(
             `${h(c.fuzz ? "What the fuzzer did not reach" : "What the tests did not reach")}<p>${
@@ -411,9 +424,10 @@ function stopSection(c: Ctx): string {
                     : "Jazzer measured no coverage of its own, so the graphs use the coverage of the unit tests."
             }${graphs.length ? " A dashed red edge leaves a block that ran and enters one that never did: a condition always decided the same way." : ""}</p>`,
             ...graphs.flatMap((g, k) => [
-                `<figure class="keep"><div class="taint-g">${cfgGraph(g)}</div>${cfgLegend(who)}<figcaption>Figure 6.${k + 1}. <code>${esc(g.method.class.split(".").pop() ?? "")}.${esc(g.method.method)}</code>: ${g.states.filter((s) => s === "run").length} of ${g.method.blocks.length} blocks executed by ${esc(who)}.</figcaption></figure>`,
+                `<figure class="keep"><div class="cfg-row"><div class="taint-g">${cfgGraph(g)}</div>${frontierCallout(g)}</div>${cfgLegend(who)}<figcaption>Figure 6.${k + 1}. <code>${esc(g.method.class.split(".").pop() ?? "")}.${esc(g.method.method)}</code>: ${esc(frontierStats(g, cov))}, as executed by ${esc(who)}.</figcaption></figure>`,
                 frontierTable(g),
             ]),
+            graphs.length ? theory(c, FRONTIER_THEORY) : "",
         );
         if (blind.length)
             blocks.push(
@@ -671,6 +685,20 @@ figure{margin:14px 0} figcaption{margin-top:6px;font-size:10.5px;color:#646b67}
 .tb.pkg .cov{width:140px}
 .covrow+.tb{margin-top:12px}
 .formula{margin-top:8px;padding:7px 10px;border-radius:8px;background:#f6f7f6;font:11px ui-monospace,SFMono-Regular,Menlo,monospace}
+.pills{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.pill{padding:3px 10px;border-radius:999px;font:600 11px/1.4 inherit}
+.pill.ok{background:#e3f4ea;color:#1d7a4b}.pill.bad{background:#fde8ec;color:#a3122f}.pill.warn{background:#fdf1dc;color:#9a5a00}.pill.info{background:#e8effc;color:#2563d9}
+.tb tr.gap td{background:#fff6e5}
+.tb.xs td,.tb.xs th{padding:4px 6px;font-size:10px}
+.tb .c{text-align:center}.tb .mono{font:10px ui-monospace,SFMono-Regular,Menlo,monospace}
+svg.fig{display:block;width:100%;height:auto}
+.scale{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:10px;color:#646b67}
+.scale i{display:inline-block;width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,#e3f4ea,#fdd99b,#cf2d4c)}
+.scale .right{margin-left:auto}
+.cfg-row{display:flex;gap:14px;align-items:flex-start}
+.cfg-row .taint-g{flex:1;min-width:0}
+.frontier-box{flex:0 0 190px;padding:10px 12px;border:1.5px solid #cf2d4c;border-radius:10px;background:#fde8ec;font-size:10.5px}
+.frontier-box b{color:#a3122f}.frontier-box p{margin:6px 0 0}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:10px;color:#646b67}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .legend i{display:inline-block;width:12px;height:10px;border-radius:3px;border:1px solid #c9ccca}

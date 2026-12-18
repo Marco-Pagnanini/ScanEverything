@@ -12,4 +12,8 @@ decision: boolean,
 /**
  * The source text of the block's first line, trimmed; empty when the source is not found
  */
-code: string, };
+code: string, 
+/**
+ * For a decision, the source text of its last line: the condition
+ */
+condition: string, };
