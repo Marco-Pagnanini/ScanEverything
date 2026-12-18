@@ -64,6 +64,12 @@ pub struct RunSpec {
 pub struct OutputSpec {
     pub file: String,
     pub format: OutputFormat,
+    /// A jacoco.xml the run also writes, relative to {out}: coverage of this tool's own run (Jazzer)
+    #[serde(default)]
+    pub coverage: Option<String>,
+    /// A text file with one URL per line the tool visited, relative to {out} (ZAP)
+    #[serde(default)]
+    pub urls: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Clone)]

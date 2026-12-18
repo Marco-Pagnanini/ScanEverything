@@ -7,21 +7,27 @@ description = "Fuzzes the project's @FuzzTest methods and reports the vulnerabil
 program = "mvn"
 args = ["-version"]
 
-# JAZZER_FUZZ turns the first @FuzzTest from a single run into a fuzzing run
+# JAZZER_FUZZ turns the first @FuzzTest from a single run into a fuzzing run.
+# Only the fuzz tests run (@FuzzTest carries the JUnit tag "jazzer"), under the JaCoCo agent writing its
+# own data, so the report can tell the code the fuzzer reached from the code the unit tests reach.
+# jacoco:report always writes to site/jacoco: the unit tests' report is set aside and put back.
 [run]
-program = "env"
-args = [
-    "JAZZER_FUZZ=1",
-    "mvn",
-    "-B",
-    "-q",
-    "-f",
-    "{project}/pom.xml",
-    "test",
-    "-Dmaven.test.failure.ignore=true",
-]
+program = "sh"
+args = ["-c", '''
+[ -d site/jacoco ] && mv site/jacoco site/jacoco.tests
+JAZZER_FUZZ=1 mvn -B -q -f "{project}/pom.xml" \
+  org.jacoco:jacoco-maven-plugin:0.8.16:prepare-agent test org.jacoco:jacoco-maven-plugin:0.8.16:report \
+  -Dgroups=jazzer -Djacoco.destFile="$PWD/jazzer.exec" -Djacoco.dataFile="$PWD/jazzer.exec" -Dmaven.test.failure.ignore=true
+code=$?
+rm -rf jazzer-jacoco
+[ -d site/jacoco ] && mv site/jacoco jazzer-jacoco
+[ -d site/jacoco.tests ] && mv site/jacoco.tests site/jacoco
+exit $code
+''']
 
 # A folder, relative to {out} (the project's target folder): every JUnit report surefire writes
 [output]
 file = "surefire-reports"
 format = "jazzer"
+# Coverage of the fuzzing run alone
+coverage = "jazzer-jacoco/jacoco.xml"

@@ -22,7 +22,7 @@ import {
     type GroupBy,
 } from "../lib/findings";
 import { protectionOf } from "../lib/mutation";
-import { buildReport, defaultExploits } from "../lib/report";
+import { REPORT_PARTS, type ReportPart, buildReport, defaultExploits } from "../lib/report";
 import { KINDS } from "../lib/tools";
 import "./pages.css";
 
@@ -124,13 +124,14 @@ export function ReportPage({ report, mutation, running, filters, onFilters: setF
             {exporting && (
                 <ExportModal
                     onClose={() => setExporting(false)}
-                    build={async (exploits, student) =>
+                    build={async (exploits, student, include) =>
                         buildReport({
                             project,
                             report,
                             mutation,
                             tools,
                             exploits,
+                            include,
                             student,
                             date: new Date(),
                             severities: filters.severities,
@@ -247,7 +248,7 @@ async function readSources(findings: Finding[], read: Props["onReadLines"]): Pro
 
 type ExportProps = {
     findings: Finding[];
-    build: (exploits: Finding[], student: string) => Promise<string>;
+    build: (exploits: Finding[], student: string, include: Partial<Record<ReportPart, boolean>>) => Promise<string>;
     onSave: (html: string) => Promise<string | null>;
     onSavePdf: (html: string) => Promise<PdfExport | null>;
     onClose: () => void;
@@ -261,6 +262,7 @@ function ExportModal({ findings, build, onSave, onSavePdf, onClose }: ExportProp
     const [student, setStudent] = useState("");
     const [status, setStatus] = useState<{ path?: string; error?: string; fallback?: PdfExport } | null>(null);
     const [busy, setBusy] = useState(false);
+    const [include, setInclude] = useState<Partial<Record<ReportPart, boolean>>>({});
     const chosen = () => candidates.filter((f) => picked.has(f));
 
     function toggle(f: Finding, on: boolean) {
@@ -272,7 +274,7 @@ function ExportModal({ findings, build, onSave, onSavePdf, onClose }: ExportProp
 
     function save() {
         setStatus(null);
-        build(chosen(), student)
+        build(chosen(), student, include)
             .then(onSave)
             .then((path) => path && setStatus({ path }))
             .catch((e) => setStatus({ error: String(e) }));
@@ -282,7 +284,7 @@ function ExportModal({ findings, build, onSave, onSavePdf, onClose }: ExportProp
     function savePdf() {
         setStatus(null);
         setBusy(true);
-        build(chosen(), student)
+        build(chosen(), student, include)
             .then(onSavePdf)
             .then((r) => r && setStatus(r.browser ? { path: r.path } : { fallback: r }))
             .catch((e) => setStatus({ error: String(e) }))
@@ -308,6 +310,17 @@ function ExportModal({ findings, build, onSave, onSavePdf, onClose }: ExportProp
         >
             <div className="se-export">
                 <TextInput placeholder="Student: name, surname, student ID" value={student} onChange={(e) => setStudent(e.target.value)} />
+                <p className="se-export__hint">Include in the report</p>
+                <div className="se-export__parts">
+                    {(Object.keys(REPORT_PARTS) as ReportPart[]).map((part) => (
+                        <Switch
+                            key={part}
+                            checked={include[part] !== false}
+                            onChange={(on) => setInclude({ ...include, [part]: on })}
+                            label={REPORT_PARTS[part]}
+                        />
+                    ))}
+                </div>
                 <p className="se-export__hint">
                     Warnings that get an exploitation block · {chosen().length} of {candidates.length} security warnings
                 </p>
